@@ -30,8 +30,8 @@ export class LoginComponent implements AfterViewInit {
     });
   }
 
-  email = 'admin@sevis.com';
-  password = 'Admin@1234';
+  email = '';
+  password = '';
   loading = signal(false);
   error = signal('');
 

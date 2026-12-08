@@ -21,6 +21,7 @@ export const routes: Routes = [
       // Admin + Dealer (not Technician)
       { path: 'job-cards/new', canActivate: [rolesGuard(['ADMIN', 'DEALER', 'OWNER', 'GM', 'MANAGER', 'SERVICE_ADVISOR', 'SUPERVISOR'])], loadComponent: () => import('./features/job-cards/job-card-create/job-card-create').then(m => m.JobCardCreateComponent) },
 
+      { path: 'codes',      loadComponent: () => import('./features/codes/service-codes/service-codes').then(m => m.ServiceCodesComponent) },
       { path: 'job-cards/:id', loadComponent: () => import('./features/job-cards/job-card-detail/job-card-detail').then(m => m.JobCardDetailComponent) },
       { path: 'parts',      canActivate: [rolesGuard(['ADMIN', 'DEALER', 'OWNER', 'GM', 'MANAGER', 'SERVICE_ADVISOR', 'SUPERVISOR'])], loadComponent: () => import('./features/parts/parts-catalogue/parts-catalogue').then(m => m.PartsCatalogueComponent) },
       { path: 'inventory',  canActivate: [rolesGuard(['ADMIN', 'DEALER', 'OWNER', 'GM', 'MANAGER', 'SERVICE_ADVISOR', 'SUPERVISOR'])], loadComponent: () => import('./features/inventory/inventory').then(m => m.InventoryComponent) },

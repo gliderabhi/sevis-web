@@ -1,0 +1,296 @@
+<div class="sc-page">
+
+  <div class="sc-header">
+    <div>
+      <h1 class="sc-title">Service Codes</h1>
+      <p class="sc-subtitle">
+        @if (facets().total > 0) {
+          {{ facets().total.toLocaleString() }} codes · look up a service, job or fault code by number or by words
+        } @else {
+          Look up a service, job or fault code by number or by words
+        }
+      </p>
+    </div>
+    @if (canManage()) {
+      <button type="button" class="sc-btn-outline" (click)="openImport()">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" style="pointer-events:none;">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0-12l-4 4m4-4l4 4"/>
+        </svg>
+        Import Excel / CSV
+      </button>
+    }
+  </div>
+
+  <div class="sc-search-card">
+    <div class="sc-search-wrap">
+      <svg class="sc-search-icon" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+      </svg>
+      <input class="sc-search-input" type="text" autofocus autocomplete="off"
+             placeholder="Type a code or words, e.g. 401040 or wheel alignment"
+             [value]="q()" (input)="onQueryInput($any($event.target).value)" aria-label="Search service codes"/>
+      @if (q()) {
+        <button type="button" class="sc-search-clear" aria-label="Clear search" (click)="clearAll()">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      }
+    </div>
+
+    <div class="sc-filters">
+      @if (facets().brands.length > 1) {
+        <label class="sc-filter">
+          <span>Brand</span>
+          <select [value]="brand()" (change)="setFilter('brand', $any($event.target).value)">
+            <option value="">All brands</option>
+            @for (b of facets().brands; track b) { <option [value]="b" [selected]="b === brand()">{{ b }}</option> }
+          </select>
+        </label>
+      }
+      @if (facets().appliesTo.length > 0) {
+        <label class="sc-filter">
+          <span>Product line</span>
+          <select [value]="appliesTo()" (change)="setFilter('appliesTo', $any($event.target).value)">
+            <option value="">All product lines</option>
+            @for (a of facets().appliesTo; track a) { <option [value]="a" [selected]="a === appliesTo()">{{ a }}</option> }
+          </select>
+        </label>
+      }
+      @if (facets().categories.length > 0) {
+        <label class="sc-filter">
+          <span>Category</span>
+          <select [value]="category()" (change)="setFilter('category', $any($event.target).value)">
+            <option value="">All categories</option>
+            @for (c of facets().categories; track c) { <option [value]="c" [selected]="c === category()">{{ c }}</option> }
+          </select>
+        </label>
+      }
+      @if (hasFilters()) {
+        <button type="button" class="sc-link" (click)="clearFilters()">Clear filters</button>
+      }
+      @if (canManage() && brand()) {
+        <button type="button" class="sc-link sc-link--danger" (click)="removeBrand()">
+          Delete {{ catalogueLabel() === 'my codes' ? 'my' : 'all global' }} {{ brand() }} codes
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (!hasCriteria()) {
+    <div class="sc-landing">
+      @if (facets().total === 0) {
+        <div class="sc-empty-icon">
+          <svg width="40" height="40" fill="none" stroke="#cbd5e1" stroke-width="1.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l-3 3 3 3m8-6l3 3-3 3M13 6l-2 12"/>
+          </svg>
+        </div>
+        <p class="sc-landing-title">No codes yet</p>
+        <p class="sc-landing-text">
+          @if (canManage()) {
+            Use <b>Import Excel / CSV</b> to upload your code list. Your codes stay private to your workshop.
+          } @else {
+            Ask your manager to upload the code list.
+          }
+        </p>
+      } @else {
+        <p class="sc-landing-title">Start typing to search, or browse by category</p>
+        <div class="sc-chips">
+          @for (c of chipCategories(); track c) {
+            <button type="button" class="sc-chip" (click)="setFilter('category', c)">{{ c }}</button>
+          }
+        </div>
+      }
+    </div>
+  } @else if (loading()) {
+    <div class="sc-skel"><div></div><div></div><div></div></div>
+  } @else if (error()) {
+    <div class="sc-error">{{ error() }} <button type="button" class="sc-link" (click)="load(0)">Try again</button></div>
+  } @else if (groups().length === 0) {
+    <div class="sc-landing">
+      <p class="sc-landing-title">No codes found</p>
+      <p class="sc-landing-text">Try fewer words, a different spelling, or remove a filter.</p>
+    </div>
+  } @else {
+    <div class="sc-count">
+      {{ total().toLocaleString() }} match{{ total() === 1 ? '' : 'es' }}
+      @if (hasMore()) { · showing the first {{ rows().length }} }
+    </div>
+
+    @for (g of groups(); track g.key) {
+      <div class="sc-card">
+        <div class="sc-card-head">
+          <div class="sc-code-row">
+            <span class="sc-code">{{ g.code }}</span>
+            <button type="button" class="sc-copy" aria-label="Copy code" title="Copy code" (click)="copy(g.code)">
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="pointer-events:none;">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+              </svg>
+            </button>
+            <span class="sc-tag">{{ g.brand }}</span>
+            @if (g.rows[0].scope === 'PRIVATE') { <span class="sc-tag sc-tag--private" title="Only visible to your workshop">Private</span> }
+            @if (g.rows[0].category) { <span class="sc-tag sc-tag--cat">{{ g.rows[0].category }}</span> }
+            @if (g.rows[0].codeType) { <span class="sc-tag sc-tag--type">{{ g.rows[0].codeType }}</span> }
+          </div>
+          <div class="sc-desc">{{ g.description }}</div>
+        </div>
+
+        <div class="sc-rows">
+          @for (r of visibleRows(g); track r.id) {
+            <div class="sc-row" [class.sc-row--open]="isOpen(r.id)">
+              <div class="sc-row-main">
+                <div class="sc-row-line">
+                  @if (r.appliesTo) { <span class="sc-line">{{ r.appliesTo }}</span> } @else { <span class="sc-line sc-line--none">All / not specified</span> }
+                  @if (r.description !== g.description) { <span class="sc-row-desc">{{ r.description }}</span> }
+                  @if (r.status && r.status.toLowerCase() === 'inactive') { <span class="sc-tag sc-tag--inactive">Inactive</span> }
+                </div>
+                <div class="sc-figs">
+                  <div class="sc-fig"><span>Labour</span><b>{{ num(r.labourAmount) }}</b></div>
+                  @if (r.lubricantCharges) { <div class="sc-fig"><span>Lubricant</span><b>{{ money(r.lubricantCharges) }}</b></div> }
+                </div>
+                @if (hasDetails(r)) {
+                  <button type="button" class="sc-more" [attr.aria-expanded]="isOpen(r.id)" (click)="toggle(r.id)">
+                    {{ isOpen(r.id) ? 'Hide' : 'Details' }}
+                  </button>
+                }
+              </div>
+              @if (isOpen(r.id)) {
+                <div class="sc-detail">
+                  <dl class="sc-dl">
+                    <div><dt>Code</dt><dd>{{ r.code }}</dd></div>
+                    <div><dt>Brand</dt><dd>{{ r.brand }}</dd></div>
+                    @if (r.appliesTo) { <div><dt>Product line</dt><dd>{{ r.appliesTo }}</dd></div> }
+                    @if (r.category) { <div><dt>Category</dt><dd>{{ r.category }}</dd></div> }
+                    @if (r.codeType) { <div><dt>Code type</dt><dd>{{ r.codeType }}</dd></div> }
+                    @if (r.status) { <div><dt>Status</dt><dd>{{ r.status }}</dd></div> }
+                    @for (e of extraEntries(r); track e[0]) {
+                      <div><dt>{{ e[0] }}</dt><dd>{{ e[1] }}</dd></div>
+                    }
+                  </dl>
+                  @if (r.editable && canManage()) {
+                    <button type="button" class="sc-del" (click)="removeRow(r)">Delete this code</button>
+                  }
+                </div>
+              }
+            </div>
+          }
+          @if (g.rows.length > 8) {
+            <button type="button" class="sc-showall" (click)="toggleGroup(g)">
+              {{ isGroupOpen(g) ? 'Show fewer' : 'Show all ' + g.rows.length + ' product lines' }}
+            </button>
+          }
+        </div>
+      </div>
+    }
+
+    @if (hasMore()) {
+      <div class="sc-more-wrap">
+        <button type="button" class="sc-btn-outline" (click)="loadMore()" [disabled]="loadingMore()">
+          {{ loadingMore() ? 'Loading…' : 'Load more' }}
+        </button>
+      </div>
+    }
+  }
+</div>
+
+@if (showImport()) {
+  <div class="sc-modal-bg" (click)="closeImport()">
+    <div class="sc-modal" (click)="$event.stopPropagation()">
+
+      <div class="sc-modal-head">
+        <div>
+          <h3>Import codes into {{ catalogueLabel() }}</h3>
+          <p>
+            Columns: Code + Description (required) · Brand, Product Line, Category, Code Type, Status, Labour Amount, Lubricant Charges (optional).
+            Any other column is kept and shown in the code's details. Nothing is saved until you confirm.
+          </p>
+        </div>
+        <button type="button" class="sc-x" aria-label="Close" (click)="closeImport()">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="pointer-events:none;">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="sc-modal-body">
+        <div class="sc-note">
+          @if (catalogueLabel() === 'global codes') {
+            This changes the <b>global</b> codes that every workshop can see.
+          } @else {
+            These codes stay <b>private to your workshop</b>. If the same brand, code, product line and description already exists globally, you get your own copy that overrides it for you only.
+          }
+        </div>
+
+        <div class="sc-upload-row">
+          <label class="sc-btn-solid">
+            Choose file
+            <input type="file" accept=".xlsx,.xls,.csv,.tsv,.txt" (change)="onImportFileChosen($event)" [disabled]="importBusy()" style="display:none;"/>
+          </label>
+          <span class="sc-filename">{{ importFile()?.name || 'No file chosen' }}</span>
+          <label class="sc-brand-input">
+            Default brand
+            <input type="text" list="sc-brand-list" placeholder="e.g. TATA" maxlength="40"
+                   [value]="importBrand()" (change)="onImportBrandChange($any($event.target).value)" [disabled]="importBusy()"/>
+            <datalist id="sc-brand-list">
+              @for (b of facets().brands; track b) { <option [value]="b"></option> }
+            </datalist>
+          </label>
+          <button type="button" class="sc-btn-outline sc-btn-outline--sm" (click)="downloadTemplate()">Download sample Excel</button>
+        </div>
+        <div class="sc-hint">The default brand is used for rows with no Brand column value.</div>
+
+        @if (importBusy()) { <div class="sc-working">Working…</div> }
+        @if (importError()) { <div class="sc-error">{{ importError() }}</div> }
+
+        @if (importPreview(); as p) {
+          <div class="sc-pills">
+            @for (f of [['ALL','All', p.rowsRead, '#1e293b'], ['NEW','New', p.added, '#16a34a'], ['UPDATE','Updated', p.updated, '#2563eb'], ['UNCHANGED','No change', p.unchanged, '#64748b'], ['ERROR','Errors', p.errors, '#dc2626']]; track f[0]) {
+              <button type="button" (click)="importFilter.set($any(f[0]))"
+                [style.background]="importFilter() === f[0] ? f[3] : '#f1f5f9'"
+                [style.color]="importFilter() === f[0] ? '#fff' : f[3]">
+                {{ f[1] }} ({{ f[2] }})
+              </button>
+            }
+          </div>
+          @if (p.merged > 0) { <div class="sc-hint">{{ p.merged }} duplicate rows in the file were combined.</div> }
+          @if (p.overrides > 0) { <div class="sc-hint sc-hint--violet">{{ p.overrides }} of the new codes override a global code (visible only to you).</div> }
+
+          <div class="sc-table-wrap">
+            <table class="sc-table">
+              <thead>
+                <tr><th>Row</th><th>Code</th><th>Brand</th><th>Description</th><th>Product line</th><th class="r">Labour</th><th>Result</th></tr>
+              </thead>
+              <tbody>
+                @for (r of importRows(); track r.row + r.code) {
+                  <tr>
+                    <td class="muted">{{ r.row }}</td>
+                    <td class="mono">{{ r.code }}</td>
+                    <td>{{ r.brand }}</td>
+                    <td>{{ r.description }}</td>
+                    <td>{{ r.appliesTo }}</td>
+                    <td class="r">{{ r.labourAmount != null ? num(r.labourAmount) : '' }}</td>
+                    <td [style.color]="r.status === 'ERROR' ? '#dc2626' : r.status === 'NEW' ? '#16a34a' : r.status === 'UPDATE' ? '#2563eb' : '#64748b'">
+                      <b>{{ r.status }}</b> · {{ r.message }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (p.truncated || p.rows.length > 500) {
+            <div class="sc-hint">Showing a sample of the rows (errors first). All valid rows are still imported.</div>
+          }
+          @if (p.errors > 0) { <div class="sc-hint sc-hint--warn">Rows with errors are skipped; everything else will still be imported.</div> }
+        }
+      </div>
+
+      <div class="sc-modal-foot">
+        <button type="button" class="sc-btn-outline" (click)="closeImport()" [disabled]="importBusy()">Cancel</button>
+        <button type="button" class="sc-btn-confirm" (click)="confirmImport()"
+                [disabled]="importBusy() || !importPreview() || (importPreview()!.added + importPreview()!.updated) === 0">
+          Confirm import
+        </button>
+      </div>
+    </div>
+  </div>
+}

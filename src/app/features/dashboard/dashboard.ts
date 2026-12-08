@@ -1,17 +1,18 @@
-import { Component, inject, signal, OnInit, AfterViewInit, OnDestroy, ViewChild, ElementRef } from '@angular/core';
-import { Router } from '@angular/router';
+import { Component, inject, signal, OnInit, OnDestroy, ViewChild, ElementRef, Injector, afterNextRender } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import Chart from 'chart.js/auto';
 import { ApiService } from '../../core/services/api';
 import { AuditSummary } from '../../core/models/models';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [],
+  imports: [RouterLink],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })
-export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
+export class DashboardComponent implements OnInit, OnDestroy {
   private api = inject(ApiService);
+  private injector = inject(Injector);
   private router = inject(Router);
 
   @ViewChild('doughnutCanvas') doughnutCanvas!: ElementRef<HTMLCanvasElement>;
@@ -24,7 +25,6 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private doughnutChart: Chart | null = null;
   private barChart: Chart | null = null;
-  private chartsReady = false;
 
   fmt(n: number | undefined): string {
     return '₹' + Number(n ?? 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
@@ -35,7 +35,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
       next: (s) => {
         this.summary.set(s);
         this.loading.set(false);
-        if (this.chartsReady) this.drawCharts();
+        afterNextRender(() => this.drawCharts(), { injector: this.injector });
       },
       error: () => {
         this.error.set('Failed to load dashboard data.');
@@ -49,18 +49,14 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  ngAfterViewInit(): void {
-    this.chartsReady = true;
-    if (this.summary()) this.drawCharts();
-  }
-
   ngOnDestroy(): void {
     this.doughnutChart?.destroy();
     this.barChart?.destroy();
   }
 
   private drawCharts(): void {
-    const s = this.summary()!;
+    const s = this.summary();
+    if (!s) return;
 
     // Doughnut — status breakdown
     if (this.doughnutCanvas) {
@@ -77,6 +73,8 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
           }],
         },
         options: {
+          responsive: true,
+          maintainAspectRatio: false,
           cutout: '68%',
           plugins: { legend: { position: 'bottom', labels: { padding: 14, font: { size: 12 } } } },
         },
@@ -99,6 +97,8 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
           }],
         },
         options: {
+          responsive: true,
+          maintainAspectRatio: false,
           plugins: { legend: { display: false } },
           scales: {
             y: {

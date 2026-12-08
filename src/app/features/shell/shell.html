@@ -27,102 +27,26 @@
   <!-- Left Sidebar -->
   <aside class="sidebar" [class.sidebar-mobile-open]="sidebarOpen()">
 
-    <!-- Logo -->
-    <div style="padding:16px 20px;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;gap:10px;">
-      <img src="/sevis-logo.png?v=2" alt="Sevis" style="width:44px;height:44px;border-radius:10px;object-fit:contain;flex-shrink:0;" />
+    <div class="brand">
+      <img src="/sevis-logo.png?v=2" alt="Sevis" class="brand-logo" />
       <div>
-        <p style="margin:0;color:#fff;font-weight:700;font-size:17px;line-height:1.2;">Sevis SRM</p>
-        <p style="margin:0;color:#64748b;font-size:12px;">DMS System</p>
+        <p class="brand-name">Sevis</p>
+        <p class="brand-sub">Workshop manager</p>
       </div>
     </div>
 
-    <!-- Nav items -->
-    <nav style="flex:1;padding:12px 10px;overflow-y:auto;display:flex;flex-direction:column;gap:2px;">
-
-      <a routerLink="/dashboard" routerLinkActive="nav-active" class="nav-item"
-         style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:7px;text-decoration:none;color:#94a3b8;font-size:13px;font-weight:500;transition:background 0.15s,color 0.15s;">
-        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="flex-shrink:0;">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
-        </svg>
-        Dashboard
-      </a>
-
-      <a routerLink="/job-cards" routerLinkActive="nav-active" class="nav-item"
-         style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:7px;text-decoration:none;color:#94a3b8;font-size:13px;font-weight:500;">
-        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="flex-shrink:0;">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
-        </svg>
-        Job Cards
-      </a>
-
-      <a routerLink="/attendance" routerLinkActive="nav-active" class="nav-item"
-         style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:7px;text-decoration:none;color:#94a3b8;font-size:13px;font-weight:500;">
-        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="flex-shrink:0;">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-        </svg>
-        Attendance
-      </a>
-
-      @if (!auth.isTechnician()) {
-        <a routerLink="/parts" routerLinkActive="nav-active" class="nav-item"
-           style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:7px;text-decoration:none;color:#94a3b8;font-size:13px;font-weight:500;">
-          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="flex-shrink:0;">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/>
-          </svg>
-          Parts Catalogue
-        </a>
-
-        <a routerLink="/inventory" routerLinkActive="nav-active" class="nav-item"
-           style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:7px;text-decoration:none;color:#94a3b8;font-size:13px;font-weight:500;">
-          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="flex-shrink:0;">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
-          </svg>
-          Inventory
-        </a>
-
-        <a routerLink="/billing" routerLinkActive="nav-active" class="nav-item"
-           style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:7px;text-decoration:none;color:#94a3b8;font-size:13px;font-weight:500;">
-          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="flex-shrink:0;">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z"/>
-          </svg>
-          Billing
-        </a>
-
-        <a routerLink="/reports" routerLinkActive="nav-active" class="nav-item"
-           style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:7px;text-decoration:none;color:#94a3b8;font-size:13px;font-weight:500;">
-          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="flex-shrink:0;">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10"/>
-          </svg>
-          Reports
-        </a>
-
-        <a routerLink="/technicians" routerLinkActive="nav-active" class="nav-item"
-           style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:7px;text-decoration:none;color:#94a3b8;font-size:13px;font-weight:500;">
-          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="flex-shrink:0;">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
-          </svg>
-          Technicians
-        </a>
-
-        <a routerLink="/vehicles" routerLinkActive="nav-active" class="nav-item"
-           style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:7px;text-decoration:none;color:#94a3b8;font-size:13px;font-weight:500;">
-          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="flex-shrink:0;">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10l2-1m8 1H3m10 0h4m-4 0l-1-7H3M8 6h5l3 7"/>
-          </svg>
-          Vehicles
-        </a>
-
-        @if (auth.isAdmin()) {
-          <a routerLink="/users" routerLinkActive="nav-active" class="nav-item"
-             style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:7px;text-decoration:none;color:#94a3b8;font-size:13px;font-weight:500;">
-            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="flex-shrink:0;">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
+    <nav class="nav" aria-label="Main">
+      @for (g of navGroups(); track g.label) {
+        <p class="nav-group">{{ g.label }}</p>
+        @for (item of g.items; track item.link) {
+          <a [routerLink]="item.link" class="nav-item" [class.nav-active]="isActive(item)" [attr.aria-current]="isActive(item) ? 'page' : null">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="item.icon"/>
             </svg>
-            Users
+            {{ item.label }}
           </a>
         }
       }
-
     </nav>
 
     <!-- Account footer -->
@@ -154,7 +78,7 @@
       <!-- Clickable user row -->
       <button (click)="toggleAccountMenu()"
               style="width:100%;display:flex;align-items:center;gap:10px;padding:12px 16px;background:none;border:none;cursor:pointer;text-align:left;">
-        <div style="width:32px;height:32px;border-radius:50%;background:#2563eb;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;flex-shrink:0;">
+        <div style="width:36px;height:36px;border-radius:50%;background:#2563eb;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;flex-shrink:0;">
           {{ userInitial() }}
         </div>
         <div style="flex:1;min-width:0;">
@@ -171,16 +95,26 @@
   <!-- Main content area -->
   <div class="shell-main">
 
-    <!-- Top header bar -->
     <header class="shell-header">
-      <!-- Hamburger (mobile only) -->
       <button class="hamburger" (click)="toggleSidebar()" aria-label="Toggle menu">
-        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
         </svg>
       </button>
-      <h1 style="margin:0;font-size:14px;font-weight:600;color:#1e293b;">{{ pageTitle() }}</h1>
+      <h1 class="header-title">{{ pageTitle() }}</h1>
+      <form class="header-search" (submit)="$event.preventDefault(); submitSearch()" role="search">
+        <svg width="16" height="16" fill="none" stroke="#94a3b8" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/>
+        </svg>
+        <input type="search" [ngModel]="searchText()" (ngModelChange)="searchText.set($event)" name="q" placeholder="Search job card, customer, vehicle…" aria-label="Search job cards" />
+      </form>
       <div style="flex:1;"></div>
+      @if (!auth.isTechnician()) {
+        <a routerLink="/job-cards/new" class="header-new">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          <span>New Job Card</span>
+        </a>
+      }
       <span class="header-date">{{ today }}</span>
     </header>
 
@@ -188,9 +122,26 @@
     <main class="shell-content">
       <router-outlet />
     </main>
+
+    <nav class="tabbar" aria-label="Quick navigation">
+      @for (item of mobileTabs(); track item.link) {
+        <a [routerLink]="item.link" class="tab" [class.tab-active]="isActive(item)">
+          <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="item.icon"/>
+          </svg>
+          <span>{{ item.label }}</span>
+        </a>
+      }
+      <button type="button" class="tab" (click)="toggleSidebar()">
+        <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        <span>More</span>
+      </button>
+    </nav>
   </div>
 
 </div>
+
+<app-ui-host />
 
 <!-- Change Password Dialog -->
 @if (showChangePwd()) {
@@ -253,9 +204,4 @@
   </div>
 }
 
-<style>
-  .nav-item.nav-active {
-    background: rgba(37,99,235,0.15) !important;
-    color: #60a5fa !important;
-  }
-</style>
+

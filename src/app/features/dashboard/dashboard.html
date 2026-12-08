@@ -70,7 +70,7 @@
           </div>
         </div>
         <p style="margin:0;font-size:26px;font-weight:800;color:#16a34a;line-height:1;">{{ fmt(s.revenueThisMonth) }}</p>
-        <p style="margin:6px 0 0;font-size:12px;color:#94a3b8;">{{ s.invoicesThisMonth }} invoices raised</p>
+        <p style="margin:6px 0 0;font-size:12px;color:#94a3b8;">{{ s.invoicesThisMonth ? s.invoicesThisMonth + ' invoices raised' : 'No invoices this month' }}</p>
       </div>
 
       <!-- Avg Invoice Value -->
@@ -150,45 +150,45 @@
         <h3 style="margin:0 0 16px;font-size:13px;font-weight:700;color:#1e293b;">Job Card Status</h3>
         <div style="display:flex;flex-direction:column;gap:10px;">
 
-          <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#f8fafc;border-radius:8px;">
+          <a routerLink="/job-cards" [queryParams]="{status: 'OPEN'}" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;min-height:44px;text-decoration:none;background:#f8fafc;border-radius:8px;">
             <div style="display:flex;align-items:center;gap:8px;">
               <span style="width:10px;height:10px;border-radius:50%;background:#94a3b8;display:inline-block;"></span>
               <span style="font-size:13px;color:#475569;font-weight:500;">Received / Open</span>
             </div>
             <span style="font-size:15px;font-weight:700;color:#1e293b;">{{ s.openJobCards }}</span>
-          </div>
+          </a>
 
-          <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#eff6ff;border-radius:8px;">
+          <a routerLink="/job-cards" [queryParams]="{status: 'IN_PROGRESS'}" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;min-height:44px;text-decoration:none;background:#eff6ff;border-radius:8px;">
             <div style="display:flex;align-items:center;gap:8px;">
               <span style="width:10px;height:10px;border-radius:50%;background:#3b82f6;display:inline-block;"></span>
               <span style="font-size:13px;color:#475569;font-weight:500;">In Progress</span>
             </div>
             <span style="font-size:15px;font-weight:700;color:#2563eb;">{{ s.inProgressJobCards }}</span>
-          </div>
+          </a>
 
-          <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#f0fdf4;border-radius:8px;">
+          <a routerLink="/job-cards" [queryParams]="{status: 'READY'}" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;min-height:44px;text-decoration:none;background:#f0fdf4;border-radius:8px;">
             <div style="display:flex;align-items:center;gap:8px;">
               <span style="width:10px;height:10px;border-radius:50%;background:#10b981;display:inline-block;"></span>
               <span style="font-size:13px;color:#475569;font-weight:500;">Ready for Delivery</span>
             </div>
             <span style="font-size:15px;font-weight:700;color:#059669;">{{ s.readyJobCards }}</span>
-          </div>
+          </a>
 
-          <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#f0fdf4;border-radius:8px;">
+          <a routerLink="/job-cards" [queryParams]="{status: 'DELIVERED'}" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;min-height:44px;text-decoration:none;background:#f0fdf4;border-radius:8px;">
             <div style="display:flex;align-items:center;gap:8px;">
               <span style="width:10px;height:10px;border-radius:50%;background:#22c55e;display:inline-block;"></span>
               <span style="font-size:13px;color:#475569;font-weight:500;">Delivered</span>
             </div>
             <span style="font-size:15px;font-weight:700;color:#16a34a;">{{ s.deliveredJobCards }}</span>
-          </div>
+          </a>
 
-          <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#f8fafc;border-radius:8px;">
+          <a routerLink="/job-cards" [queryParams]="{status: 'CLOSED'}" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;min-height:44px;text-decoration:none;background:#f8fafc;border-radius:8px;">
             <div style="display:flex;align-items:center;gap:8px;">
               <span style="width:10px;height:10px;border-radius:50%;background:#64748b;display:inline-block;"></span>
               <span style="font-size:13px;color:#475569;font-weight:500;">Closed</span>
             </div>
             <span style="font-size:15px;font-weight:700;color:#475569;">{{ s.closedJobCards }}</span>
-          </div>
+          </a>
 
         </div>
       </div>
@@ -199,7 +199,7 @@
         <!-- Doughnut -->
         <div style="background:#fff;border-radius:12px;padding:20px;border:1px solid #e2e8f0;box-shadow:0 1px 4px rgba(0,0,0,0.05);flex:1;">
           <h3 style="margin:0 0 12px;font-size:13px;font-weight:700;color:#1e293b;">Status Breakdown</h3>
-          <div style="display:flex;align-items:center;justify-content:center;height:180px;">
+          <div style="position:relative;height:180px;">
             <canvas #doughnutCanvas></canvas>
           </div>
         </div>
@@ -207,7 +207,7 @@
         <!-- Bar chart -->
         <div style="background:#fff;border-radius:12px;padding:20px;border:1px solid #e2e8f0;box-shadow:0 1px 4px rgba(0,0,0,0.05);flex:1;">
           <h3 style="margin:0 0 12px;font-size:13px;font-weight:700;color:#1e293b;">Revenue Month-on-Month</h3>
-          <div style="height:160px;">
+          <div style="position:relative;height:160px;">
             <canvas #barCanvas></canvas>
           </div>
         </div>

@@ -18,26 +18,6 @@
             </svg>
             Closed — read only
           </span>
-        } @else {
-          <button class="jcd-action-btn jcd-action-btn--blue" (click)="openLabourForm()">
-            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" style="pointer-events:none;">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
-            </svg>
-            Add Labour
-          </button>
-          <button class="jcd-action-btn jcd-action-btn--green" (click)="openPartForm()"
-                  [disabled]="!jc.labourItems.length" [title]="!jc.labourItems.length ? 'Add a labour item first' : ''">
-            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" style="pointer-events:none;">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
-            </svg>
-            Add Part
-          </button>
-          <button class="jcd-action-btn jcd-action-btn--amber" (click)="openAncillaryForm()">
-            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" style="pointer-events:none;">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
-            </svg>
-            Add Ancillary
-          </button>
         }
         <button (click)="previewPdf()" class="jcd-action-btn jcd-action-btn--ghost" [disabled]="loadingPdfPreview()">
           @if (loadingPdfPreview()) {
@@ -99,8 +79,20 @@
           @if (jc.dateIn) { &nbsp;&bull;&nbsp; Date In: {{ fmtDate(jc.dateIn) }} }
           @if (jc.kmIn) { &nbsp;&bull;&nbsp; {{ jc.kmIn.toLocaleString('en-IN') }} km }
           @if (jc.advisorName) { &nbsp;&bull;&nbsp; Advisor: {{ jc.advisorName }} }
+          @if (jc.expectedDelivery) { &nbsp;&bull;&nbsp; Due: {{ fmtDate(jc.expectedDelivery) }} }
+          @if (assignedTechnicians(); as techs) { &nbsp;&bull;&nbsp; Technician: {{ techs }} }
         </p>
+        @if (jc.customerComplaint) { <p class="jcd-header-complaint">“{{ jc.customerComplaint }}”</p> }
       </div>
+      @if (nextStatus(); as next) {
+        <div class="jcd-header-next">
+          <button type="button" class="jcd-next-btn" (click)="advanceStatus(next)" [disabled]="updating()">
+            {{ updating() ? 'Updating…' : 'Move to ' + labelOf(next) }}
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+          </button>
+          @if (updateError()) { <p class="jcd-next-error">{{ updateError() }}</p> }
+        </div>
+      }
     </div>
 
     <!-- Status Timeline -->
@@ -157,7 +149,11 @@
           </div>
           <div class="jcd-info-row">
             <span class="jcd-info-key">Phone</span>
-            <span class="jcd-info-val">{{ jc.customer.phone }}</span>
+            <span class="jcd-info-val">
+              {{ jc.customer.phone }}
+              <a class="jcd-contact" [href]="'tel:' + jc.customer.phone" aria-label="Call customer">Call</a>
+              <a class="jcd-contact jcd-contact--wa" [href]="waLink(jc.customer.phone)" target="_blank" rel="noopener" aria-label="WhatsApp customer">WhatsApp</a>
+            </span>
           </div>
           @if (jc.customer.email) {
             <div class="jcd-info-row">
@@ -339,6 +335,7 @@
           </svg>
           Add Part
         </button>
+        @if (!jc.labourItems.length && !isClosed()) { <span class="jcd-hint">Add a labour item first</span> }
       </div>
       <div class="jcd-table-wrap">
         <table class="jcd-table">
@@ -440,7 +437,7 @@
           <div class="jcd-section-header">
             <p class="jcd-section-label">Billing Summary</p>
             @if (!auth.isTechnician() && !isPaid()) {
-              <button type="button" class="jcd-link-btn" (click)="openBillingForm()">Edit Tax / Discount</button>
+              <button type="button" class="jcd-small-btn" (click)="openBillingForm()">Edit tax / discount</button>
             }
           </div>
 

@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit, AfterViewInit, OnDestroy, ViewChild, ElementRef } from '@angular/core';
+import { Component, inject, signal, OnInit, OnDestroy, ViewChild, ElementRef, Injector, afterNextRender } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import Chart from 'chart.js/auto';
 import { ApiService } from '../../core/services/api';
@@ -10,8 +10,9 @@ import { AuditSummary } from '../../core/models/models';
   templateUrl: './reports.html',
   styleUrl: './reports.css',
 })
-export class ReportsComponent implements OnInit, AfterViewInit, OnDestroy {
+export class ReportsComponent implements OnInit, OnDestroy {
   private api = inject(ApiService);
+  private injector = inject(Injector);
 
   @ViewChild('revenueBarCanvas') revenueBarCanvas!: ElementRef<HTMLCanvasElement>;
   @ViewChild('statusDoughnutCanvas') statusDoughnutCanvas!: ElementRef<HTMLCanvasElement>;
@@ -24,10 +25,18 @@ export class ReportsComponent implements OnInit, AfterViewInit, OnDestroy {
   private revenueChart: Chart | null = null;
   private statusChart: Chart | null = null;
   private momChart: Chart | null = null;
-  private chartsReady = false;
 
   fmt(n: number | undefined): string {
     return '₹' + Number(n ?? 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+  }
+
+  share(part: number | undefined, s: AuditSummary): number {
+    const total = (s.labourChargesTotal ?? 0) + (s.partsRevenueTotal ?? 0) + (s.ancillaryRevenueTotal ?? 0);
+    return total ? (Number(part ?? 0) / total) * 100 : 0;
+  }
+
+  breakdownTotal(s: AuditSummary): number {
+    return (s.labourChargesTotal ?? 0) + (s.partsRevenueTotal ?? 0) + (s.ancillaryRevenueTotal ?? 0);
   }
 
   ngOnInit(): void {
@@ -35,18 +44,13 @@ export class ReportsComponent implements OnInit, AfterViewInit, OnDestroy {
       next: (s) => {
         this.summary.set(s);
         this.loading.set(false);
-        if (this.chartsReady) this.drawCharts();
+        afterNextRender(() => this.drawCharts(), { injector: this.injector });
       },
       error: () => {
         this.error.set('Failed to load report data.');
         this.loading.set(false);
       },
     });
-  }
-
-  ngAfterViewInit(): void {
-    this.chartsReady = true;
-    if (this.summary()) this.drawCharts();
   }
 
   ngOnDestroy(): void {
@@ -56,7 +60,8 @@ export class ReportsComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private drawCharts(): void {
-    const s = this.summary()!;
+    const s = this.summary();
+    if (!s) return;
 
     // Revenue breakdown bar
     if (this.revenueBarCanvas) {
@@ -74,6 +79,8 @@ export class ReportsComponent implements OnInit, AfterViewInit, OnDestroy {
           }],
         },
         options: {
+          responsive: true,
+          maintainAspectRatio: false,
           plugins: { legend: { display: false } },
           scales: {
             y: {
@@ -102,6 +109,8 @@ export class ReportsComponent implements OnInit, AfterViewInit, OnDestroy {
           }],
         },
         options: {
+          responsive: true,
+          maintainAspectRatio: false,
           cutout: '65%',
           plugins: { legend: { position: 'bottom', labels: { padding: 12, font: { size: 11 } } } },
         },
@@ -135,6 +144,8 @@ export class ReportsComponent implements OnInit, AfterViewInit, OnDestroy {
           ],
         },
         options: {
+          responsive: true,
+          maintainAspectRatio: false,
           plugins: { legend: { position: 'bottom' } },
           scales: {
             y: {

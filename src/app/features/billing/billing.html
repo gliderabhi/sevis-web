@@ -8,6 +8,19 @@
     </div>
   </div>
 
+  @if (!loading() && !error()) {
+    <div class="bil-summary">
+      <div class="bil-summary-card">
+        <span class="bil-summary-label">Outstanding (no payment recorded)</span>
+        <span class="bil-summary-value bil-summary-value--warn">{{ fmt(outstanding()) }}</span>
+        <span class="bil-summary-sub">{{ unpaidInvoices().length }} of {{ invoices().length }} invoices</span>
+      </div>
+      <button type="button" class="bil-unpaid-toggle" [class.bil-unpaid-toggle--on]="unpaidOnly()" (click)="unpaidOnly.set(!unpaidOnly())">
+        {{ unpaidOnly() ? 'Showing unpaid only' : 'Show unpaid only' }}
+      </button>
+    </div>
+  }
+
   <!-- Toolbar -->
   <div class="bil-toolbar">
     <div class="bil-search-wrap">
@@ -47,8 +60,8 @@
     @if (uploading()) {
       <div class="bil-upload-uploading">
         <svg class="bil-upload-spin" fill="none" viewBox="0 0 24 24" width="22" height="22">
-          <circle cx="12" cy="12" r="10" stroke="rgba(99,102,241,0.2)" stroke-width="4"/>
-          <path fill="#6366f1" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+          <circle cx="12" cy="12" r="10" stroke="rgba(37,99,235,0.2)" stroke-width="4"/>
+          <path fill="#2563eb" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
         </svg>
         Processing invoice PDF…
       </div>
@@ -94,7 +107,7 @@
       <div class="bil-error">{{ error() }}</div>
     } @else {
       <div class="bil-table-wrap">
-        <table class="bil-table">
+        <table class="bil-table rtable">
           <thead>
             <tr>
               <th>Invoice #</th>
@@ -109,19 +122,19 @@
           <tbody>
             @for (inv of filteredInvoices(); track inv.id) {
               <tr class="bil-row" (click)="openInvoice(inv)">
-                <td class="bil-td-mono">{{ inv.invoiceNumber }}</td>
-                <td class="bil-td-mono bil-td-muted">{{ inv.originalJobCardNumber ?? '—' }}</td>
-                <td class="bil-td-muted">{{ fmtDate(inv.invoiceDate) }}</td>
-                <td class="bil-td-bold">{{ inv.vehicleRegNo ?? '—' }}</td>
-                <td class="bil-td-muted">{{ labelOf(inv.serviceType) }}</td>
-                <td>
+                <td data-label="Invoice" class="bil-td-mono">{{ inv.invoiceNumber }}</td>
+                <td data-label="Job card" class="bil-td-mono bil-td-muted">{{ inv.originalJobCardNumber ?? '—' }}</td>
+                <td data-label="Date" class="bil-td-muted">{{ fmtDate(inv.invoiceDate) }}</td>
+                <td data-label="Vehicle" class="bil-td-bold">{{ inv.vehicleRegNo ?? '—' }}</td>
+                <td data-label="Service" class="bil-td-muted">{{ labelOf(inv.serviceType) }}</td>
+                <td data-label="Payment">
                   @if (inv.paymentMethod) {
                     <span class="bil-badge bil-badge--{{ inv.paymentMethod.toLowerCase() }}">{{ inv.paymentMethod }}</span>
                   } @else {
-                    <span class="bil-td-muted">—</span>
+                    <span class="bil-badge bil-badge--unpaid">Unpaid</span>
                   }
                 </td>
-                <td class="bil-td-right bil-td-bold">{{ fmt(inv.grandTotal) }}</td>
+                <td data-label="Amount" class="bil-td-right bil-td-bold">{{ fmt(inv.grandTotal) }}</td>
               </tr>
             } @empty {
               <tr>

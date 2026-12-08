@@ -1,10 +1,12 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { ApiService } from '../../core/services/api';
 import { AuthService } from '../../core/services/auth';
 import { AttendanceRecord, LeaveRequest, LeaveType, AttendanceStatus } from '../../core/models/models';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { UiService } from '../../shared/services/ui.service';
+import { Technician } from '../../core/models/models';
 
 const BLANK_LEAVE = () => ({ fromDate: '', toDate: '', leaveType: 'CASUAL' as LeaveType, reason: '' });
 const BLANK_MARK = () => ({ technicianUserId: null as number | null, date: new Date().toISOString().slice(0, 10), status: 'PRESENT' as AttendanceStatus });
@@ -18,6 +20,10 @@ const BLANK_MARK = () => ({ technicianUserId: null as number | null, date: new D
 export class AttendanceComponent implements OnInit {
   private api = inject(ApiService);
   auth = inject(AuthService);
+  private ui = inject(UiService);
+
+  technicians = signal<Technician[]>([]);
+  techOptions = computed(() => this.technicians().filter(t => t.userId != null));
 
   loading = signal(true);
   error = signal('');
@@ -46,7 +52,15 @@ export class AttendanceComponent implements OnInit {
 
   get isTechnician(): boolean { return this.auth.isTechnician(); }
 
-  ngOnInit(): void { this.load(); }
+  ngOnInit(): void {
+    this.load();
+    if (!this.isTechnician) this.api.getTechnicians().subscribe({ next: ts => this.technicians.set(ts), error: () => {} });
+  }
+
+  nameOf(userId: number | undefined): string {
+    const t = this.technicians().find(x => x.userId === userId);
+    return t ? t.name : userId != null ? `User #${userId}` : '—';
+  }
 
   private load(): void {
     this.loading.set(true);
@@ -126,9 +140,9 @@ export class AttendanceComponent implements OnInit {
     });
   }
 
-  cancelLeave(l: LeaveRequest): void {
-    if (!confirm('Cancel this leave request?')) return;
-    this.api.cancelLeave(l.id).subscribe({ next: () => this.load() });
+  async cancelLeave(l: LeaveRequest): Promise<void> {
+    if (!(await this.ui.confirm('Cancel this leave request?', { title: 'Cancel leave', confirmLabel: 'Cancel request' }))) return;
+    this.api.cancelLeave(l.id).subscribe({ next: () => { this.ui.toast('Leave request cancelled'); this.load(); }, error: () => this.ui.error('Could not cancel the request') });
   }
 
   // ── Dealer/Admin: team review ───────────────────────────────────────────
@@ -151,7 +165,7 @@ export class AttendanceComponent implements OnInit {
 
   submitMark(): void {
     const f = this.markForm();
-    if (!f.technicianUserId) { this.markError.set('Enter the technician\'s user account ID.'); return; }
+    if (!f.technicianUserId) { this.markError.set('Select a technician.'); return; }
     this.savingMark.set(true);
     this.markError.set('');
     this.api.markAttendance(f.technicianUserId, f.date, f.status).subscribe({

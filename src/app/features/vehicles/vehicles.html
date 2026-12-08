@@ -3,7 +3,7 @@
   <div class="veh-header">
     <div>
       <h1 class="veh-title">Vehicles</h1>
-      <p class="veh-subtitle">All registered vehicles — click to view service history</p>
+      <p class="veh-subtitle">All registered vehicles — click to view service history across all dealers</p>
     </div>
   </div>
 
@@ -28,7 +28,7 @@
       <div class="veh-error">{{ error() }}</div>
     } @else {
       <div class="veh-table-wrap">
-        <table class="veh-table">
+        <table class="veh-table rtable">
           <thead>
             <tr>
               <th>Reg Number</th>
@@ -44,17 +44,17 @@
           <tbody>
             @for (v of filtered(); track v.id) {
               <tr class="veh-row" (click)="openHistory(v)">
-                <td class="veh-td-reg">{{ v.regNumber }}</td>
-                <td class="veh-td-bold">{{ v.make ?? '—' }} {{ v.model ?? '' }}</td>
-                <td class="veh-td-muted">{{ v.variant ?? '—' }}</td>
-                <td class="veh-td-muted">{{ v.year ?? '—' }}</td>
-                <td>
+                <td data-label="Reg no." class="veh-td-reg">{{ v.regNumber }}</td>
+                <td data-label="Make / model" class="veh-td-bold">{{ v.make ?? '—' }} {{ v.model ?? '' }}</td>
+                <td data-label="Variant" class="veh-td-muted">{{ v.variant ?? '—' }}</td>
+                <td data-label="Year" class="veh-td-muted">{{ v.year ?? '—' }}</td>
+                <td data-label="Fuel">
                   @if (v.fuelType) {
                     <span class="veh-fuel veh-fuel--{{ v.fuelType.toLowerCase() }}">{{ v.fuelType }}</span>
                   } @else { <span class="veh-td-muted">—</span> }
                 </td>
-                <td class="veh-td-muted">{{ v.color ?? '—' }}</td>
-                <td class="veh-td-mono">{{ v.chassisNo ?? '—' }}</td>
+                <td data-label="Colour" class="veh-td-muted">{{ v.color ?? '—' }}</td>
+                <td data-label="Chassis" class="veh-td-mono">{{ v.chassisNo ?? '—' }}</td>
                 <td class="veh-td-action">
                   <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="16" height="16">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
@@ -132,6 +132,7 @@
             <table class="veh-table">
               <thead>
                 <tr>
+                  <th>Dealer</th>
                   <th>Job Card #</th>
                   <th>Date In</th>
                   <th>Service Type</th>
@@ -141,11 +142,18 @@
                 </tr>
               </thead>
               <tbody>
-                @for (jc of history(); track jc.id) {
+                @for (jc of history(); track $index) {
                   <tr>
-                    <td class="veh-td-mono">{{ jc.jobCardNumber }}</td>
+                    <td class="veh-td-bold">
+                      {{ jc.dealerName }}
+                      @if (!jc.ownDealer) { <span class="veh-other-dealer">Other dealer</span> }
+                    </td>
+                    <td class="veh-td-mono">{{ jc.jobCardNumber ?? '—' }}</td>
                     <td class="veh-td-muted">{{ fmtDate(jc.dateIn) }}</td>
-                    <td class="veh-td-muted">{{ labelOf(jc.serviceType) }}</td>
+                    <td class="veh-td-muted">
+                      {{ labelOf(jc.serviceType) }}
+                      @if (jc.workDone.length) { <div class="veh-work">{{ jc.workDone.join(', ') }}</div> }
+                    </td>
                     <td class="veh-td-muted">{{ jc.kmIn | number }}</td>
                     <td>
                       <span class="veh-status veh-status--{{ jc.status.toLowerCase().replace('_', '-') }}">
@@ -155,7 +163,7 @@
                     <td class="veh-td-right veh-td-bold">{{ fmt(jc.grandTotal) }}</td>
                   </tr>
                 } @empty {
-                  <tr><td colspan="6" class="veh-empty">No service history yet.</td></tr>
+                  <tr><td colspan="7" class="veh-empty">No service history yet.</td></tr>
                 }
               </tbody>
             </table>

@@ -111,11 +111,11 @@
           </div>
           <div class="revenue-bar-track">
             <div class="revenue-bar-fill revenue-bar-fill--blue"
-                 [style.width.%]="s.totalRevenue ? (s.labourChargesTotal / s.totalRevenue * 100) : 0">
+                 [style.width.%]="share(s.labourChargesTotal, s)">
             </div>
           </div>
           <span class="revenue-bar-amount">{{ fmt(s.labourChargesTotal) }}</span>
-          <span class="revenue-bar-pct">{{ s.totalRevenue ? (s.labourChargesTotal / s.totalRevenue * 100 | number:'1.0-0') : 0 }}%</span>
+          <span class="revenue-bar-pct">{{ share(s.labourChargesTotal, s) | number:'1.0-0' }}%</span>
         </div>
         <div class="revenue-bar-row">
           <div class="revenue-bar-label">
@@ -124,11 +124,11 @@
           </div>
           <div class="revenue-bar-track">
             <div class="revenue-bar-fill revenue-bar-fill--green"
-                 [style.width.%]="s.totalRevenue ? (s.partsRevenueTotal / s.totalRevenue * 100) : 0">
+                 [style.width.%]="share(s.partsRevenueTotal, s)">
             </div>
           </div>
           <span class="revenue-bar-amount">{{ fmt(s.partsRevenueTotal) }}</span>
-          <span class="revenue-bar-pct">{{ s.totalRevenue ? (s.partsRevenueTotal / s.totalRevenue * 100 | number:'1.0-0') : 0 }}%</span>
+          <span class="revenue-bar-pct">{{ share(s.partsRevenueTotal, s) | number:'1.0-0' }}%</span>
         </div>
         <div class="revenue-bar-row">
           <div class="revenue-bar-label">
@@ -137,12 +137,13 @@
           </div>
           <div class="revenue-bar-track">
             <div class="revenue-bar-fill revenue-bar-fill--amber"
-                 [style.width.%]="s.totalRevenue ? (s.ancillaryRevenueTotal / s.totalRevenue * 100) : 0">
+                 [style.width.%]="share(s.ancillaryRevenueTotal, s)">
             </div>
           </div>
           <span class="revenue-bar-amount">{{ fmt(s.ancillaryRevenueTotal) }}</span>
-          <span class="revenue-bar-pct">{{ s.totalRevenue ? (s.ancillaryRevenueTotal / s.totalRevenue * 100 | number:'1.0-0') : 0 }}%</span>
+          <span class="revenue-bar-pct">{{ share(s.ancillaryRevenueTotal, s) | number:'1.0-0' }}%</span>
         </div>
+        <p class="kpi-sub" style="margin:8px 0 0;">Line-item total {{ fmt(breakdownTotal(s)) }} · invoiced revenue {{ fmt(s.totalRevenue) }}</p>
       </div>
     </div>
 

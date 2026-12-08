@@ -1,0 +1,17 @@
+@if (ui.confirmRequest(); as c) {
+  <div class="dlg-backdrop" (click)="c.resolve(false)">
+    <div class="dlg" role="alertdialog" aria-modal="true" [attr.aria-label]="c.title" (click)="$event.stopPropagation()">
+      <h3 class="dlg-title">{{ c.title }}</h3>
+      <p class="dlg-msg">{{ c.message }}</p>
+      <div class="dlg-actions">
+        <button type="button" class="dlg-btn dlg-btn--ghost" (click)="c.resolve(false)">Cancel</button>
+        <button type="button" class="dlg-btn" [class.dlg-btn--danger]="c.danger" (click)="c.resolve(true)">{{ c.confirmLabel }}</button>
+      </div>
+    </div>
+  </div>
+}
+<div class="toasts" aria-live="polite">
+  @for (t of ui.toasts(); track t.id) {
+    <div class="toast" [class]="'toast toast--' + t.kind" (click)="ui.dismiss(t.id)">{{ t.text }}</div>
+  }
+</div>

@@ -1,8 +1,5 @@
 @import "tailwindcss";
 
-/* ── Inter font ───────────────────────────────────────────────────────────── */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
 @layer base {
   * { box-sizing: border-box; }
   body { font-family: 'Inter', system-ui, sans-serif; }
@@ -98,3 +95,33 @@
   .rg-4 { grid-template-columns: repeat(2, 1fr) !important; }
   .rg-3 { grid-template-columns: repeat(2, 1fr) !important; }
 }
+
+/* ── Accessibility + touch ─────────────────────────────────────────────────── */
+:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #2563eb; outline-offset: 0; }
+input::placeholder, textarea::placeholder { color: #94a3b8; opacity: 1; }
+body { color: #1e293b; }
+
+.shell-content > :not(router-outlet) { display: block; width: 100%; max-width: 1280px; margin-left: auto; margin-right: auto; }
+
+@media (max-width: 768px) {
+  input:not([type=checkbox]):not([type=radio]), select, textarea { font-size: 16px !important; min-height: 44px; }
+  button, .btn { min-height: 44px; }
+  .rg-4, .rg-3, .rg-2 { grid-template-columns: 1fr !important; }
+}
+
+/* ── Table → stacked cards on phones ───────────────────────────────────────── */
+@media (max-width: 640px) {
+  .rtable { display: block; width: 100%; }
+  .rtable thead { position: absolute; left: -9999px; }
+  .rtable tbody, .rtable tr { display: block; width: 100%; }
+  .rtable tr { padding: 12px 16px; border-bottom: 1px solid #f1f5f9; }
+  .rtable td { display: flex !important; justify-content: space-between; align-items: center; gap: 12px; padding: 5px 0 !important; text-align: right !important; border: none !important; }
+  .rtable td::before { content: attr(data-label); flex-shrink: 0; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #94a3b8; text-align: left; }
+  .rtable td[data-label=""]::before, .rtable td:not([data-label])::before { content: none; }
+  .rtable td > * { text-align: right; }
+}
+
+.tabs-row { display: flex; gap: 4px; padding: 4px; background: #e2e8f0; border-radius: 12px; width: fit-content; }
+.tabs-row-link { min-height: 40px; display: inline-flex; align-items: center; padding: 0 18px; border-radius: 9px; font-size: 14px; font-weight: 600; color: #475569; text-decoration: none; }
+.tabs-row-link--on { background: #fff; color: #1d4ed8; box-shadow: 0 1px 3px rgba(0,0,0,.12); }

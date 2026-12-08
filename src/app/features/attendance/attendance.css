@@ -5,10 +5,10 @@
 
 .att-add-btn {
   padding: 0.5625rem 1.125rem;
-  background: #6366f1; color: #fff; border: none; border-radius: 0.625rem;
+  background: #2563eb; color: #fff; border: none; border-radius: 0.625rem;
   font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: background 0.15s;
 }
-.att-add-btn:hover { background: #4f46e5; }
+.att-add-btn:hover { background: #2563eb; }
 
 .att-loading, .att-error { padding: 2rem; text-align: center; color: #94a3b8; font-size: 0.875rem; }
 .att-error { color: #dc2626; }
@@ -24,8 +24,8 @@
 
 .att-btn { padding: 0.5rem 1rem; border-radius: 0.5rem; font-size: 0.8125rem; font-weight: 600; cursor: pointer; border: none; background: #f1f5f9; color: #475569; transition: background 0.12s; }
 .att-btn:hover { background: #e2e8f0; }
-.att-btn--primary { background: #6366f1; color: #fff; }
-.att-btn--primary:hover { background: #4f46e5; }
+.att-btn--primary { background: #2563eb; color: #fff; }
+.att-btn--primary:hover { background: #2563eb; }
 .att-btn--small { padding: 0.3rem 0.7rem; font-size: 0.75rem; margin-right: 0.375rem; }
 .att-btn:disabled { opacity: 0.6; cursor: not-allowed; }
 
@@ -40,7 +40,7 @@
 .att-badge--present { background: #dcfce7; color: #15803d; }
 .att-badge--absent { background: #fef2f2; color: #dc2626; }
 .att-badge--half_day { background: #fef9c3; color: #a16207; }
-.att-badge--on_leave { background: #e0e7ff; color: #4338ca; }
+.att-badge--on_leave { background: #e0e7ff; color: #1d4ed8; }
 .att-badge--leave-pending { background: #fef9c3; color: #a16207; }
 .att-badge--leave-approved { background: #dcfce7; color: #15803d; }
 .att-badge--leave-rejected { background: #fef2f2; color: #dc2626; }
@@ -55,5 +55,5 @@
 .att-modal input, .att-modal select, .att-modal textarea {
   padding: 0.5rem 0.625rem; border: 1px solid #e2e8f0; border-radius: 0.5rem; font-size: 0.875rem; color: #1e293b; outline: none; font-family: inherit;
 }
-.att-modal input:focus, .att-modal select:focus, .att-modal textarea:focus { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,.12); }
+.att-modal input:focus, .att-modal select:focus, .att-modal textarea:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
 .att-modal-actions { display: flex; justify-content: flex-end; gap: 0.625rem; margin-top: 0.5rem; }

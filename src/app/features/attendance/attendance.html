@@ -93,11 +93,11 @@
     <h2 class="att-section-title">My Team's Attendance (last 30 days)</h2>
     <div class="att-table-wrap">
       <table class="att-table">
-        <thead><tr><th>Technician (User ID)</th><th>Date</th><th>Status</th><th>Check In</th><th>Check Out</th></tr></thead>
+        <thead><tr><th>Technician</th><th>Date</th><th>Status</th><th>Check In</th><th>Check Out</th></tr></thead>
         <tbody>
           @for (r of teamRecords(); track r.id) {
             <tr>
-              <td>{{ r.technicianUserId }}</td>
+              <td>{{ nameOf(r.technicianUserId) }}</td>
               <td>{{ fmtDate(r.date) }}</td>
               <td><span class="att-badge att-badge--{{ r.status.toLowerCase() }}">{{ r.status.replace('_',' ') }}</span></td>
               <td>{{ fmtTime(r.checkInTime) }}</td>
@@ -113,11 +113,11 @@
     <h2 class="att-section-title">My Team's Leave Requests</h2>
     <div class="att-table-wrap">
       <table class="att-table">
-        <thead><tr><th>Technician (User ID)</th><th>From</th><th>To</th><th>Type</th><th>Reason</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>Technician</th><th>From</th><th>To</th><th>Type</th><th>Reason</th><th>Status</th><th></th></tr></thead>
         <tbody>
           @for (l of teamLeaves(); track l.id) {
             <tr>
-              <td>{{ l.technicianUserId }}</td>
+              <td>{{ nameOf(l.technicianUserId) }}</td>
               <td>{{ fmtDate(l.fromDate) }}</td>
               <td>{{ fmtDate(l.toDate) }}</td>
               <td>{{ l.leaveType }}</td>
@@ -143,11 +143,11 @@
     <h2 class="att-section-title">Team Attendance (last 30 days)</h2>
     <div class="att-table-wrap">
       <table class="att-table">
-        <thead><tr><th>Technician (User ID)</th><th>Date</th><th>Status</th><th>Check In</th><th>Check Out</th></tr></thead>
+        <thead><tr><th>Technician</th><th>Date</th><th>Status</th><th>Check In</th><th>Check Out</th></tr></thead>
         <tbody>
           @for (r of teamRecords(); track r.id) {
             <tr>
-              <td>{{ r.technicianUserId }}</td>
+              <td>{{ nameOf(r.technicianUserId) }}</td>
               <td>{{ fmtDate(r.date) }}</td>
               <td><span class="att-badge att-badge--{{ r.status.toLowerCase() }}">{{ r.status.replace('_',' ') }}</span></td>
               <td>{{ fmtTime(r.checkInTime) }}</td>
@@ -164,11 +164,11 @@
     <h2 class="att-section-title">Leave Requests</h2>
     <div class="att-table-wrap">
       <table class="att-table">
-        <thead><tr><th>Technician (User ID)</th><th>From</th><th>To</th><th>Type</th><th>Reason</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>Technician</th><th>From</th><th>To</th><th>Type</th><th>Reason</th><th>Status</th><th></th></tr></thead>
         <tbody>
           @for (l of teamLeaves(); track l.id) {
             <tr>
-              <td>{{ l.technicianUserId }}</td>
+              <td>{{ nameOf(l.technicianUserId) }}</td>
               <td>{{ fmtDate(l.fromDate) }}</td>
               <td>{{ fmtDate(l.toDate) }}</td>
               <td>{{ l.leaveType }}</td>
@@ -223,8 +223,11 @@
       <div class="att-modal" (click)="$event.stopPropagation()">
         <h3>Mark Attendance</h3>
         @if (markError()) { <div class="att-form-error">{{ markError() }}</div> }
-        <label>Technician's User Account ID
-          <input type="number" [ngModel]="markForm().technicianUserId" (ngModelChange)="markForm.set({...markForm(), technicianUserId: $event})" />
+        <label>Technician
+          <select [ngModel]="markForm().technicianUserId" (ngModelChange)="markForm.set({...markForm(), technicianUserId: $event})">
+            <option [ngValue]="null">Select technician</option>
+            @for (t of techOptions(); track t.userId) { <option [ngValue]="t.userId">{{ t.name }}</option> }
+          </select>
         </label>
         <label>Date
           <input type="date" [ngModel]="markForm().date" (ngModelChange)="markForm.set({...markForm(), date: $event})" />

@@ -1,12 +1,12 @@
-<div class="tec-page">
+<div class="tec-page" (click)="closeMenu()">
 
   <div class="tec-header">
     <div>
       <h1 class="tec-title">Technicians</h1>
       <p class="tec-subtitle">Manage workshop technicians and dealer assignments</p>
     </div>
-    <button class="tec-add-btn" (click)="openAdd()">
-      <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" width="15" height="15">
+    <button type="button" class="tec-add-btn" (click)="openAdd()">
+      <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
         <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
       </svg>
       Add Technician
@@ -15,16 +15,24 @@
 
   <div class="tec-toolbar">
     <div class="tec-search-wrap">
-      <svg class="tec-search-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <svg class="tec-search-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
         <circle cx="11" cy="11" r="8"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35"/>
       </svg>
-      <input class="tec-search" type="text" placeholder="Search name, code, specialisation…"
+      <input class="tec-search" type="search" aria-label="Search technicians" placeholder="Search name, code, phone, specialisation"
              [ngModel]="search()" (ngModelChange)="search.set($event)" />
-      @if (search()) { <button class="tec-search-clear" (click)="search.set('')">✕</button> }
     </div>
+    <select class="tec-select" aria-label="Status" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
+      <option value="active">Active</option>
+      <option value="inactive">Inactive</option>
+      <option value="all">All</option>
+    </select>
+    <select class="tec-select" aria-label="Specialisation" [ngModel]="specFilter()" (ngModelChange)="specFilter.set($event)">
+      <option value="">All specialisations</option>
+      @for (s of specOptions(); track s) { <option [value]="s">{{ specLabel(s) }}</option> }
+    </select>
     <label class="tec-toggle-label">
-      <input type="checkbox" [ngModel]="showInactive()" (ngModelChange)="showInactive.set($event)" />
-      Show inactive
+      <input type="checkbox" [ngModel]="showTest()" (ngModelChange)="showTest.set($event)" />
+      Show test accounts ({{ testCount() }})
     </label>
     @if (!loading()) {
       <span class="tec-count">{{ filtered().length }} technician{{ filtered().length === 1 ? '' : 's' }}</span>
@@ -32,50 +40,104 @@
   </div>
 
   @if (loading()) {
-    <div class="tec-loading">Loading…</div>
+    <app-state [loading]="true" />
   } @else if (error()) {
-    <div class="tec-error">{{ error() }}</div>
+    <app-state [error]="error()" (retry)="load()" />
+  } @else if (filtered().length === 0) {
+    <app-state [empty]="true" emptyText="No technicians match your filters." />
   } @else {
-    <div class="tec-grid">
-      @for (t of filtered(); track t.id) {
-        <div class="tec-card" [class.tec-card--inactive]="!t.active">
-          <div class="tec-card-top">
-            <div class="tec-avatar">{{ initials(t.name) }}</div>
-            <div class="tec-info">
-              <div class="tec-name">{{ t.name }}</div>
-              @if (t.employeeCode) { <div class="tec-code">{{ t.employeeCode }}</div> }
-            </div>
-            <span class="tec-status-badge" [class.tec-status-badge--inactive]="!t.active">
-              {{ t.active ? 'Active' : 'Inactive' }}
-            </span>
-          </div>
-          @if (t.specialisation) {
-            <div class="tec-spec">{{ t.specialisation.replace('_', ' ') }}</div>
+    <div class="tec-table-wrap">
+      <table class="tec-table">
+        <thead>
+          <tr>
+            <th>Technician</th>
+            <th class="tec-hide-sm">Code</th>
+            <th>Specialisation</th>
+            <th class="tec-hide-sm">Phone</th>
+            <th class="tec-hide-md">Reports to</th>
+            <th class="tec-hide-md">Joined</th>
+            <th>Status</th>
+            <th class="tec-actions-col"><span class="tec-sr">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (t of filtered(); track t.id) {
+            <tr [class.tec-row--inactive]="!t.active" [class.tec-row--test]="isTest(t)">
+              <td>
+                <button type="button" class="tec-name-btn" (click)="openDetail(t); $event.stopPropagation()">
+                  <span class="tec-avatar">{{ initials(t.name) }}</span>
+                  <span class="tec-name-text">
+                    <span class="tec-name">{{ t.name }}</span>
+                    <span class="tec-sub">{{ t.phone || t.employeeCode || '' }}</span>
+                  </span>
+                </button>
+              </td>
+              <td class="tec-hide-sm tec-mono">{{ t.employeeCode || '—' }}</td>
+              <td>@if (t.specialisation) { <span class="tec-spec">{{ specLabel(t.specialisation) }}</span> } @else { — }</td>
+              <td class="tec-hide-sm">{{ t.phone || '—' }}</td>
+              <td class="tec-hide-md">{{ t.supervisorName || '—' }}</td>
+              <td class="tec-hide-md">{{ fmtDate(t.joinedDate) }}</td>
+              <td>
+                <span class="tec-status-badge" [class.tec-status-badge--inactive]="!t.active">{{ t.active ? 'Active' : 'Inactive' }}</span>
+              </td>
+              <td class="tec-actions-col">
+                <div class="tec-menu-wrap">
+                  <button type="button" class="tec-kebab" aria-label="Actions for {{ t.name }}" aria-haspopup="menu" [attr.aria-expanded]="menuOpenId() === t.id" (click)="toggleMenu(t.id, $event)">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+                  </button>
+                  @if (menuOpenId() === t.id) {
+                    <div class="tec-menu" role="menu" (click)="$event.stopPropagation()">
+                      <button type="button" role="menuitem" (click)="openDetail(t)">View details</button>
+                      @if (t.active) {
+                        <button type="button" role="menuitem" (click)="openEdit(t)">Edit</button>
+                      }
+                      @if (canManageSalary()) {
+                        <button type="button" role="menuitem" (click)="openSalary(t)">Salary</button>
+                      }
+                      @if (t.active) {
+                        <button type="button" role="menuitem" class="tec-menu-danger" (click)="deactivate(t)">Deactivate</button>
+                      } @else {
+                        <button type="button" role="menuitem" (click)="reassign(t)">Re-activate</button>
+                      }
+                    </div>
+                  }
+                </div>
+              </td>
+            </tr>
           }
-          @if (t.phone) { <div class="tec-phone">{{ t.phone }}</div> }
-          @if (t.panNumber) { <div class="tec-id">PAN: {{ t.panNumber }}</div> }
-          @if (t.aadhaarNumber) { <div class="tec-id">Aadhaar: ••••&nbsp;{{ t.aadhaarNumber.slice(-4) }}</div> }
-          @if (t.supervisorName) { <div class="tec-id">Reports to: {{ t.supervisorName }}</div> }
-          <div class="tec-dates">
-            @if (t.joinedDate) { <span>Joined {{ fmtDate(t.joinedDate) }}</span> }
-            @if (!t.active && t.leftDate) { <span class="tec-left">· Left {{ fmtDate(t.leftDate) }}</span> }
-          </div>
-          <div class="tec-actions">
-            <button class="tec-btn tec-btn--salary" (click)="openSalary(t)">Salary</button>
-            @if (t.active) {
-              <button class="tec-btn tec-btn--edit" (click)="openEdit(t)">Edit</button>
-              <button class="tec-btn tec-btn--deactivate" (click)="deactivate(t)">Deactivate</button>
-            } @else {
-              <button class="tec-btn tec-btn--reassign" (click)="reassign(t)">Re-activate</button>
-            }
-          </div>
-        </div>
-      } @empty {
-        <div class="tec-empty">No technicians found.</div>
-      }
+        </tbody>
+      </table>
     </div>
   }
 </div>
+
+@if (detail(); as d) {
+  <div class="tec-overlay" (click)="closeDetail()">
+    <div class="tec-modal" role="dialog" aria-modal="true" aria-label="Technician details" (click)="$event.stopPropagation()">
+      <div class="tec-modal-header">
+        <h3>{{ d.name }}</h3>
+        <button type="button" class="tec-modal-close" aria-label="Close" (click)="closeDetail()">✕</button>
+      </div>
+      <div class="tec-modal-body">
+        <dl class="tec-dl">
+          <dt>Status</dt><dd>{{ d.active ? 'Active' : 'Inactive' }}</dd>
+          <dt>Employee code</dt><dd>{{ d.employeeCode || '—' }}</dd>
+          <dt>Specialisation</dt><dd>{{ specLabel(d.specialisation) || '—' }}</dd>
+          <dt>Phone</dt><dd>{{ d.phone || '—' }}</dd>
+          <dt>Reports to</dt><dd>{{ d.supervisorName || '—' }}</dd>
+          <dt>Joined</dt><dd>{{ fmtDate(d.joinedDate) }}</dd>
+          @if (!d.active) { <dt>Left</dt><dd>{{ fmtDate(d.leftDate) }}</dd> }
+          <dt>PAN</dt><dd class="tec-mono">{{ d.panNumber || '—' }}</dd>
+          <dt>Aadhaar</dt><dd class="tec-mono">{{ d.aadhaarNumber ? '•••• •••• ' + d.aadhaarNumber.slice(-4) : '—' }}</dd>
+        </dl>
+      </div>
+      <div class="tec-modal-footer">
+        <button type="button" class="tec-btn tec-btn--cancel" (click)="closeDetail()">Close</button>
+        @if (d.active) { <button type="button" class="tec-btn tec-btn--save" (click)="closeDetail(); openEdit(d)">Edit</button> }
+      </div>
+    </div>
+  </div>
+}
 
 <!-- Add / Edit Modal -->
 @if (showForm()) {
@@ -105,13 +167,13 @@
           </div>
           <div class="tec-field">
             <label>PAN Number</label>
-            <input type="text" [ngModel]="form().panNumber" (ngModelChange)="form.update(f => ({...f, panNumber: $event}))" placeholder="ABCDE1234F" maxlength="10" style="text-transform:uppercase;" />
+            <input type="text" [ngModel]="form().panNumber" (ngModelChange)="form.update(f => ({...f, panNumber: $event}))" [placeholder]="editingId() ? 'Leave blank to keep current' : 'ABCDE1234F'" maxlength="10" style="text-transform:uppercase;" />
           </div>
         </div>
         <div class="tec-field-row">
           <div class="tec-field">
             <label>Aadhaar Number</label>
-            <input type="text" [ngModel]="form().aadhaarNumber" (ngModelChange)="form.update(f => ({...f, aadhaarNumber: $event}))" placeholder="1234 5678 9012" />
+            <input type="text" [ngModel]="form().aadhaarNumber" (ngModelChange)="form.update(f => ({...f, aadhaarNumber: $event}))" [placeholder]="editingId() ? 'Leave blank to keep current' : '1234 5678 9012'" />
           </div>
           <div class="tec-field">
             <label>Specialisation</label>

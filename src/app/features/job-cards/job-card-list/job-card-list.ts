@@ -1,6 +1,7 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { StateComponent } from '../../../shared/components/state/state';
 import { ApiService } from '../../../core/services/api';
 import { AuthService } from '../../../core/services/auth';
 import { JobCardSummary } from '../../../core/models/models';
@@ -10,13 +11,14 @@ const STATUSES = ['ALL', 'OPEN', 'IN_PROGRESS', 'QUALITY_CHECK', 'READY', 'DELIV
 
 @Component({
   selector: 'app-job-card-list',
-  imports: [FormsModule, RouterLink, StatusBadgeComponent],
+  imports: [FormsModule, RouterLink, StatusBadgeComponent, StateComponent],
   templateUrl: './job-card-list.html',
   styleUrl: './job-card-list.css',
 })
 export class JobCardListComponent implements OnInit {
   private api = inject(ApiService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   auth = inject(AuthService);
 
   statuses = STATUSES;
@@ -48,6 +50,28 @@ export class JobCardListComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.route.queryParamMap.subscribe(p => {
+      this.searchQuery.set(p.get('q') ?? '');
+      const st = p.get('status');
+      if (st && STATUSES.includes(st)) this.activeStatus.set(st);
+    });
+    this.load();
+  }
+
+  reload(): void { this.load(); }
+
+  shortNo(n: string): string {
+    const m = /^JC-(\d{4})(\d{4})\d*-(\d+)$/.exec(n ?? '');
+    return m ? `JC-${m[2]}-${m[3]}` : n;
+  }
+
+  preset(kind: 'today' | 'week' | 'month'): void {
+    const d = new Date();
+    const iso = (x: Date) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+    const to = iso(d);
+    const from = kind === 'today' ? to : kind === 'week' ? iso(new Date(d.getTime() - 6 * 86400000)) : iso(new Date(d.getFullYear(), d.getMonth(), 1));
+    this.dateFrom.set(from);
+    this.dateTo.set(to);
     this.load();
   }
 

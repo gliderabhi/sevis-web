@@ -2,7 +2,7 @@ import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DecimalPipe } from '@angular/common';
 import { ApiService } from '../../core/services/api';
-import { VehicleRecord, JobCardSummary } from '../../core/models/models';
+import { VehicleRecord, VehicleHistoryEntry } from '../../core/models/models';
 
 @Component({
   selector: 'app-vehicles',
@@ -19,7 +19,7 @@ export class VehiclesComponent implements OnInit {
   search = signal('');
 
   selectedVehicle = signal<VehicleRecord | null>(null);
-  history = signal<JobCardSummary[]>([]);
+  history = signal<VehicleHistoryEntry[]>([]);
   historyLoading = signal(false);
 
   filtered = computed(() => {

@@ -1,5 +1,10 @@
 <div class="pc-page">
 
+  <div class="tabs-row">
+    <a routerLink="/inventory" class="tabs-row-link">Stock</a>
+    <a routerLink="/parts" class="tabs-row-link tabs-row-link--on">Parts catalogue</a>
+  </div>
+
   <!-- Header -->
   <div class="pc-header">
     <div>
@@ -12,6 +17,15 @@
         }
       </p>
     </div>
+    @if (canManage()) {
+      <button type="button" (click)="openImport()"
+              style="display:flex;align-items:center;gap:7px;padding:9px 16px;background:#eff6ff;color:#2563eb;border:1.5px solid #bfdbfe;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" style="pointer-events:none;">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0-12l-4 4m4-4l4 4"/>
+        </svg>
+        Import Excel / CSV
+      </button>
+    }
   </div>
 
   <!-- Search + Filter bar -->
@@ -36,6 +50,15 @@
       }
     </div>
 
+    @if (brands().length > 1) {
+      <select class="pc-group-select" [value]="selectedBrand()" (change)="onBrandChange($any($event.target).value)">
+        <option value="">All Brands</option>
+        @for (b of brands(); track b) {
+          <option [value]="b">{{ b }}</option>
+        }
+      </select>
+    }
+
     @if (!isSearchMode() && uniqueGroups().length > 0) {
       <select class="pc-group-select" [value]="selectedGroup()" (change)="selectedGroup.set($any($event.target).value)">
         <option value="">All Groups</option>
@@ -47,12 +70,9 @@
   </div>
 
   @if (loading()) {
-    <div class="pc-loading">
-      <div class="pc-spinner"></div>
-      Loading catalogue…
-    </div>
+    <app-state [loading]="true" />
   } @else if (error()) {
-    <div class="pc-error">{{ error() }}</div>
+    <app-state [error]="error()" (retry)="loadPage(0)" />
   } @else if (filteredParts().length === 0) {
     <div class="pc-empty">
       <svg width="44" height="44" fill="none" stroke="#cbd5e1" stroke-width="1.5" viewBox="0 0 24 24">
@@ -69,6 +89,7 @@
           <thead>
             <tr>
               <th>Part Number</th>
+              <th>Brand</th>
               <th>Description</th>
               <th>Group</th>
               <th class="text-right">MRP</th>
@@ -76,6 +97,8 @@
               <th>UoM</th>
               <th>HSN</th>
               <th>Tax</th>
+              <th class="text-right">In stock</th>
+              <th></th>
             </tr>
           </thead>
           <tbody>
@@ -83,6 +106,12 @@
               <tr>
                 <td>
                   <span class="pc-part-number">{{ part.partNumber }}</span>
+                </td>
+                <td>
+                  <span class="pc-meta-tag">{{ part.brand }}</span>
+                  @if (part.scope === 'PRIVATE') {
+                    <span class="pc-meta-tag" style="background:#ede9fe;color:#6d28d9;" title="Only visible to your workshop">Private</span>
+                  }
                 </td>
                 <td class="pc-description">{{ part.description }}</td>
                 <td>
@@ -113,6 +142,21 @@
                     <span class="pc-tax-badge">{{ part.taxSlab }}</span>
                   } @else {
                     <span class="pc-dash">—</span>
+                  }
+                </td>
+                <td class="text-right">
+                  @if (stockOf(part.partNumber); as q) {
+                    <a routerLink="/inventory" class="pc-stock-link">{{ q }}</a>
+                  } @else {
+                    <span class="pc-dash">—</span>
+                  }
+                </td>
+                <td class="text-right">
+                  @if (part.editable && canManage()) {
+                    <button type="button" (click)="removePart(part)" title="Delete from catalogue"
+                            style="padding:4px 10px;background:#fff;color:#dc2626;border:1px solid #fecaca;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;">
+                      Delete
+                    </button>
                   }
                 </td>
               </tr>
@@ -153,3 +197,138 @@
   }
 
 </div>
+
+@if (showImport()) {
+  <div
+    style="position:fixed;inset:0;background:rgba(15,23,42,0.5);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px;"
+    (click)="closeImport()">
+    <div
+      style="background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,0.2);width:100%;max-width:920px;max-height:90vh;display:flex;flex-direction:column;overflow:hidden;"
+      (click)="$event.stopPropagation()">
+
+      <div style="padding:20px 24px;border-bottom:1px solid #f1f5f9;display:flex;align-items:center;justify-content:space-between;">
+        <div>
+          <h3 style="margin:0;font-size:16px;font-weight:700;color:#1e293b;">Import parts into {{ catalogueLabel() }}</h3>
+          <p style="margin:3px 0 0;font-size:12px;color:#94a3b8;">
+            Columns: Part No + at least one of Description, MRP, Purchase Price · Brand, UoM, Product Group, HSN, Tax Slab (optional). Blank cells keep the existing value. Nothing is saved until you confirm.
+          </p>
+        </div>
+        <button (click)="closeImport()" aria-label="Close"
+                style="width:32px;height:32px;display:flex;align-items:center;justify-content:center;background:#f1f5f9;border:none;border-radius:8px;cursor:pointer;color:#64748b;">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="pointer-events:none;">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div style="padding:20px 24px;display:flex;flex-direction:column;gap:16px;overflow-y:auto;">
+
+        <div style="padding:10px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:12px;color:#475569;">
+          @if (catalogueLabel() === 'global catalogue') {
+            This changes the <b>global</b> catalogue that every workshop can see.
+          } @else {
+            These parts stay <b>private to your workshop</b>. If a part number already exists in the global catalogue for the same brand, you get your own copy that overrides it for you only.
+          }
+        </div>
+
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          <label style="display:inline-flex;align-items:center;gap:7px;padding:9px 16px;background:#2563eb;color:#fff;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;">
+            Choose file
+            <input type="file" accept=".xlsx,.xls,.csv,.tsv,.txt" (change)="onImportFileChosen($event)" [disabled]="importBusy()" style="display:none;"/>
+          </label>
+          <span style="font-size:13px;color:#475569;">{{ importFile()?.name || 'No file chosen' }}</span>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#475569;">
+            Default brand
+            <input type="text" list="pc-brand-list" placeholder="e.g. TATA" maxlength="40"
+                   [value]="importBrand()" (change)="onImportBrandChange($any($event.target).value)" [disabled]="importBusy()"
+                   style="width:130px;padding:7px 10px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:13px;text-transform:uppercase;"/>
+            <datalist id="pc-brand-list">
+              @for (b of brands(); track b) { <option [value]="b"></option> }
+            </datalist>
+          </label>
+          <button type="button" (click)="downloadTemplate()"
+                  style="margin-left:auto;padding:8px 12px;background:#fff;color:#2563eb;border:1.5px solid #bfdbfe;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">
+            Download template
+          </button>
+        </div>
+        <div style="font-size:11px;color:#94a3b8;margin-top:-8px;">The default brand is used for rows with no Brand column value.</div>
+
+        @if (importBusy()) {
+          <div style="padding:20px;text-align:center;color:#64748b;font-size:13px;">Working…</div>
+        }
+
+        @if (importError()) {
+          <div style="padding:10px 14px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;font-size:13px;color:#dc2626;">{{ importError() }}</div>
+        }
+
+        @if (importPreview(); as p) {
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            @for (f of [['ALL','All', p.rowsRead, '#1e293b'], ['NEW','New', p.added, '#16a34a'], ['UPDATE','Updated', p.updated, '#2563eb'], ['UNCHANGED','No change', p.unchanged, '#64748b'], ['ERROR','Errors', p.errors, '#dc2626']]; track f[0]) {
+              <button type="button" (click)="importFilter.set($any(f[0]))"
+                [style.background]="importFilter() === f[0] ? f[3] : '#f1f5f9'"
+                [style.color]="importFilter() === f[0] ? '#fff' : f[3]"
+                style="padding:6px 12px;border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;">
+                {{ f[1] }} ({{ f[2] }})
+              </button>
+            }
+          </div>
+
+          @if (p.overrides > 0) {
+            <div style="font-size:12px;color:#6d28d9;">{{ p.overrides }} of the new parts override a global part (visible only to you).</div>
+          }
+
+          <div style="border:1px solid #e2e8f0;border-radius:10px;overflow:auto;max-height:340px;">
+            <table style="width:100%;border-collapse:collapse;font-size:12px;">
+              <thead>
+                <tr style="background:#f8fafc;position:sticky;top:0;">
+                  <th style="padding:8px 10px;text-align:left;">Row</th>
+                  <th style="padding:8px 10px;text-align:left;">Part No</th>
+                  <th style="padding:8px 10px;text-align:left;">Brand</th>
+                  <th style="padding:8px 10px;text-align:left;">Description</th>
+                  <th style="padding:8px 10px;text-align:right;">MRP</th>
+                  <th style="padding:8px 10px;text-align:right;">Purchase</th>
+                  <th style="padding:8px 10px;text-align:left;">Result</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of importRows(); track r.row + r.partNumber + r.brand) {
+                  <tr style="border-top:1px solid #f1f5f9;">
+                    <td style="padding:7px 10px;color:#94a3b8;">{{ r.row }}</td>
+                    <td style="padding:7px 10px;font-family:monospace;">{{ r.partNumber }}</td>
+                    <td style="padding:7px 10px;">{{ r.brand }}</td>
+                    <td style="padding:7px 10px;">{{ r.description }}</td>
+                    <td style="padding:7px 10px;text-align:right;">{{ r.mrpPrice != null ? fmt(r.mrpPrice) : '' }}</td>
+                    <td style="padding:7px 10px;text-align:right;">{{ r.purchasePrice != null ? fmt(r.purchasePrice) : '' }}</td>
+                    <td style="padding:7px 10px;"
+                        [style.color]="r.status === 'ERROR' ? '#dc2626' : r.status === 'NEW' ? '#16a34a' : r.status === 'UPDATE' ? '#2563eb' : '#64748b'">
+                      <b>{{ r.status }}</b> · {{ r.message }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (p.truncated || p.rows.length > 500) {
+            <div style="font-size:11px;color:#94a3b8;">Showing a sample of the rows (errors first). All valid rows are still imported.</div>
+          }
+          @if (p.errors > 0) {
+            <div style="font-size:12px;color:#b45309;">Rows with errors are skipped; everything else will still be imported.</div>
+          }
+        }
+      </div>
+
+      <div style="padding:16px 24px;background:#f8fafc;border-top:1px solid #f1f5f9;display:flex;align-items:center;justify-content:flex-end;gap:10px;">
+        <button (click)="closeImport()" [disabled]="importBusy()"
+                style="padding:9px 18px;background:#fff;color:#475569;border:1.5px solid #e2e8f0;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;">
+          Cancel
+        </button>
+        <button (click)="confirmImport()"
+                [disabled]="importBusy() || !importPreview() || (importPreview()!.added + importPreview()!.updated) === 0"
+                style="padding:9px 20px;background:#16a34a;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;"
+                [style.opacity]="(importBusy() || !importPreview() || (importPreview()!.added + importPreview()!.updated) === 0) ? '0.5' : '1'">
+          Confirm import
+        </button>
+      </div>
+    </div>
+  </div>
+}

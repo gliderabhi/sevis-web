@@ -1,4 +1,4 @@
-<div style="display:flex;flex-direction:column;gap:24px;max-width:860px;margin:0 auto;">
+<div style="display:flex;flex-direction:column;gap:24px;max-width:1280px;margin:0 auto;">
 
   <!-- Header -->
   <div style="display:flex;align-items:center;gap:14px;">
@@ -31,22 +31,22 @@
       </div>
       <div class="rg-2" style="padding:20px 24px;">
         <div style="display:flex;flex-direction:column;gap:6px;">
-          <label style="font-size:12px;font-weight:600;color:#374151;">Phone <span style="color:#ef4444;">*</span></label>
-          <input type="tel" name="custPhone" [(ngModel)]="form.customer.phone" required placeholder="9876543210"
+          <label style="font-size:12px;font-weight:600;color:#374151;">Phone <span style="color:#dc2626;font-size:14px;font-weight:700;" aria-label="required">*</span></label>
+          <input type="tel" name="custPhone" [(ngModel)]="form.customer.phone" required placeholder="e.g. 9876543210"
                  style="padding:10px 13px;font-size:13px;border:1.5px solid #e2e8f0;border-radius:8px;outline:none;color:#1e293b;background:#f8fafc;"
                  (focus)="$any($event.target).style.borderColor='#2563eb'"
                  (blur)="$any($event.target).style.borderColor='#e2e8f0'"/>
         </div>
         <div style="display:flex;flex-direction:column;gap:6px;">
-          <label style="font-size:12px;font-weight:600;color:#374151;">Full Name <span style="color:#ef4444;">*</span></label>
-          <input type="text" name="custName" [(ngModel)]="form.customer.name" required placeholder="Customer name"
+          <label style="font-size:12px;font-weight:600;color:#374151;">Full Name <span style="color:#dc2626;font-size:14px;font-weight:700;" aria-label="required">*</span></label>
+          <input type="text" name="custName" [(ngModel)]="form.customer.name" required placeholder="e.g. Rajesh Kumar"
                  style="padding:10px 13px;font-size:13px;border:1.5px solid #e2e8f0;border-radius:8px;outline:none;color:#1e293b;background:#f8fafc;"
                  (focus)="$any($event.target).style.borderColor='#2563eb'"
                  (blur)="$any($event.target).style.borderColor='#e2e8f0'"/>
         </div>
         <div style="display:flex;flex-direction:column;gap:6px;">
           <label style="font-size:12px;font-weight:600;color:#374151;">Email</label>
-          <input type="email" name="custEmail" [(ngModel)]="form.customer.email" placeholder="customer@email.com"
+          <input type="email" name="custEmail" [(ngModel)]="form.customer.email" placeholder="e.g. name@email.com"
                  style="padding:10px 13px;font-size:13px;border:1.5px solid #e2e8f0;border-radius:8px;outline:none;color:#1e293b;background:#f8fafc;"
                  (focus)="$any($event.target).style.borderColor='#2563eb'"
                  (blur)="$any($event.target).style.borderColor='#e2e8f0'"/>
@@ -66,24 +66,25 @@
       <div style="padding:16px 24px;border-bottom:1px solid #f1f5f9;display:flex;align-items:center;gap:10px;background:#f8fafc;">
         <div style="width:26px;height:26px;border-radius:50%;background:#2563eb;color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;">2</div>
         <h3 style="margin:0;font-size:13px;font-weight:700;color:#1e293b;">Vehicle Information</h3>
+        @if (regHint()) { <span style="margin-left:auto;font-size:12px;font-weight:600;color:#15803d;background:#dcfce7;padding:3px 10px;border-radius:999px;">{{ regHint() }}</span> }
       </div>
       <div class="rg-3" style="padding:20px 24px;">
         <div style="display:flex;flex-direction:column;gap:6px;">
-          <label style="font-size:12px;font-weight:600;color:#374151;">Registration Number <span style="color:#ef4444;">*</span></label>
-          <input type="text" name="regNumber" [(ngModel)]="form.vehicle.regNumber" required placeholder="MH12AB1234"
+          <label style="font-size:12px;font-weight:600;color:#374151;">Registration Number <span style="color:#dc2626;font-size:14px;font-weight:700;" aria-label="required">*</span></label>
+          <input type="text" name="regNumber" [(ngModel)]="form.vehicle.regNumber" (blur)="lookupVehicle()" (ngModelChange)="regHint.set('')" required placeholder="e.g. MH12AB1234" autocapitalize="characters" autocomplete="off"
                  style="padding:10px 13px;font-size:13px;border:1.5px solid #e2e8f0;border-radius:8px;outline:none;color:#1e293b;background:#f8fafc;text-transform:uppercase;font-family:monospace;font-weight:700;"
                  (focus)="$any($event.target).style.borderColor='#2563eb'"
                  (blur)="$any($event.target).style.borderColor='#e2e8f0'"/>
         </div>
         <div style="display:flex;flex-direction:column;gap:6px;">
-          <label style="font-size:12px;font-weight:600;color:#374151;">Make <span style="color:#ef4444;">*</span></label>
+          <label style="font-size:12px;font-weight:600;color:#374151;">Make <span style="color:#dc2626;font-size:14px;font-weight:700;" aria-label="required">*</span></label>
           <input type="text" name="make" [(ngModel)]="form.vehicle.make" required placeholder="e.g. Tata Motors"
                  style="padding:10px 13px;font-size:13px;border:1.5px solid #e2e8f0;border-radius:8px;outline:none;color:#1e293b;background:#f8fafc;"
                  (focus)="$any($event.target).style.borderColor='#2563eb'"
                  (blur)="$any($event.target).style.borderColor='#e2e8f0'"/>
         </div>
         <div style="display:flex;flex-direction:column;gap:6px;">
-          <label style="font-size:12px;font-weight:600;color:#374151;">Model <span style="color:#ef4444;">*</span></label>
+          <label style="font-size:12px;font-weight:600;color:#374151;">Model <span style="color:#dc2626;font-size:14px;font-weight:700;" aria-label="required">*</span></label>
           <input type="text" name="model" [(ngModel)]="form.vehicle.model" required placeholder="e.g. Prima"
                  style="padding:10px 13px;font-size:13px;border:1.5px solid #e2e8f0;border-radius:8px;outline:none;color:#1e293b;background:#f8fafc;"
                  (focus)="$any($event.target).style.borderColor='#2563eb'"
@@ -98,7 +99,7 @@
         </div>
         <div style="display:flex;flex-direction:column;gap:6px;">
           <label style="font-size:12px;font-weight:600;color:#374151;">Year</label>
-          <input type="number" name="year" [(ngModel)]="form.vehicle.year" placeholder="2022" min="1990" max="2099"
+          <input type="number" name="year" [(ngModel)]="form.vehicle.year" placeholder="e.g. 2022" min="1990" max="2099"
                  style="padding:10px 13px;font-size:13px;border:1.5px solid #e2e8f0;border-radius:8px;outline:none;color:#1e293b;background:#f8fafc;"
                  (focus)="$any($event.target).style.borderColor='#2563eb'"
                  (blur)="$any($event.target).style.borderColor='#e2e8f0'"/>
@@ -159,7 +160,7 @@
         </div>
         <div style="display:flex;flex-direction:column;gap:6px;">
           <label style="font-size:12px;font-weight:600;color:#374151;">Advisor Name</label>
-          <input type="text" name="advisorName" [(ngModel)]="form.advisorName" placeholder="Service advisor"
+          <input type="text" name="advisorName" [(ngModel)]="form.advisorName" placeholder="e.g. Suresh"
                  style="padding:10px 13px;font-size:13px;border:1.5px solid #e2e8f0;border-radius:8px;outline:none;color:#1e293b;background:#f8fafc;"
                  (focus)="$any($event.target).style.borderColor='#2563eb'"
                  (blur)="$any($event.target).style.borderColor='#e2e8f0'"/>

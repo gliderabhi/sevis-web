@@ -2,9 +2,9 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
-  max-width: 1200px;
+  max-width: 1280px;
   margin: 0 auto;
-  padding: 24px;
+  padding: 0;
 }
 
 .pc-header {
@@ -296,3 +296,6 @@
 }
 
 @keyframes pc-spin { to { transform: rotate(360deg); } }
+
+.pc-stock-link { font-weight: 700; color: #15803d; text-decoration: none; }
+.pc-stock-link:hover { text-decoration: underline; }

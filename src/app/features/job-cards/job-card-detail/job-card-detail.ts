@@ -8,6 +8,7 @@ import { JobCardDetail as JCDetail, Part, Technician, InventoryItem } from '../.
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge';
 import { PartPickerComponent } from '../../../shared/components/part-picker/part-picker';
 import { apiErrorMessage } from '../../../core/utils/api-error';
+import { UiService } from '../../../shared/services/ui.service';
 
 const STATUS_STEPS = ['OPEN', 'IN_PROGRESS', 'QUALITY_CHECK', 'READY', 'DELIVERED', 'CLOSED'];
 
@@ -22,6 +23,7 @@ interface PartRow { partNumber: string; description: string; partType: string; q
 export class JobCardDetailComponent implements OnInit {
   private api = inject(ApiService);
   private router = inject(Router);
+  private ui = inject(UiService);
   auth = inject(AuthService);
 
   @ViewChild(PartPickerComponent) partPicker?: PartPickerComponent;
@@ -164,6 +166,28 @@ export class JobCardDetailComponent implements OnInit {
     if (stepIdx < currentIdx) return 'done';
     if (stepIdx === currentIdx) return 'current';
     return 'todo';
+  }
+
+  nextStatus(): string | null {
+    const c = this.card();
+    if (!c || c.status === 'CLOSED') return null;
+    const i = STATUS_STEPS.indexOf(c.status);
+    return i >= 0 && i < STATUS_STEPS.length - 1 ? STATUS_STEPS[i + 1] : null;
+  }
+
+  advanceStatus(next: string): void {
+    this.newStatus = next;
+    this.updateStatus();
+  }
+
+  assignedTechnicians(): string {
+    const names = new Set((this.card()?.labourItems ?? []).map(l => l.technicianName).filter((n): n is string => !!n));
+    return [...names].join(', ');
+  }
+
+  waLink(phone: string): string {
+    const digits = (phone ?? '').replace(/\D/g, '');
+    return 'https://wa.me/' + (digits.length === 10 ? '91' + digits : digits);
   }
 
   updateStatus(): void {
@@ -389,11 +413,12 @@ export class JobCardDetailComponent implements OnInit {
       }
     });
   }
-  deleteLabour(id: number | string) {
+  async deleteLabour(id: number | string) {
     const jc = this.card();
-    if (!jc || !confirm('Are you sure you want to remove this labour item?')) return;
+    if (!jc || !(await this.ui.confirm('Remove this labour item from the job card?', { title: 'Remove labour item', confirmLabel: 'Remove' }))) return;
     this.api.deleteLabour(jc.id, id as number).subscribe({
-      next: (updatedJc: JCDetail) => this.card.set(updatedJc)
+      next: (updatedJc: JCDetail) => { this.card.set(updatedJc); this.ui.toast('Removed'); },
+      error: () => this.ui.error('Could not remove the item')
     });
   }
 
@@ -480,11 +505,12 @@ export class JobCardDetailComponent implements OnInit {
       }
     });
   }
-  deletePart(id: number | string) {
+  async deletePart(id: number | string) {
     const jc = this.card();
-    if (!jc || !confirm('Are you sure you want to remove this part?')) return;
+    if (!jc || !(await this.ui.confirm('Remove this part from the job card?', { title: 'Remove part', confirmLabel: 'Remove' }))) return;
     this.api.deletePart(jc.id, id as number).subscribe({
-      next: (updatedJc: JCDetail) => this.card.set(updatedJc)
+      next: (updatedJc: JCDetail) => { this.card.set(updatedJc); this.ui.toast('Removed'); },
+      error: () => this.ui.error('Could not remove the item')
     });
   }
 
@@ -562,11 +588,12 @@ export class JobCardDetailComponent implements OnInit {
       error: () => this.savingAncillary.set(false)
     });
   }
-  deleteAncillary(id: number | string) {
+  async deleteAncillary(id: number | string) {
     const jc = this.card();
-    if (!jc || !confirm('Are you sure you want to remove this ancillary item?')) return;
+    if (!jc || !(await this.ui.confirm('Remove this ancillary item from the job card?', { title: 'Remove ancillary item', confirmLabel: 'Remove' }))) return;
     this.api.deleteAncillary(jc.id, id as number).subscribe({
-      next: (updatedJc: JCDetail) => this.card.set(updatedJc)
+      next: (updatedJc: JCDetail) => { this.card.set(updatedJc); this.ui.toast('Removed'); },
+      error: () => this.ui.error('Could not remove the item')
     });
   }
 

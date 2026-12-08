@@ -1,8 +1,11 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/services/api';
+import { AuthService } from '../../core/services/auth';
 import { Technician, TechnicianSalary } from '../../core/models/models';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { UiService } from '../../shared/services/ui.service';
+import { StateComponent } from '../../shared/components/state/state';
 
 const BLANK = (): Partial<Technician> => ({ name: '', phone: '', specialisation: 'MECHANICAL', employeeCode: '', panNumber: '', aadhaarNumber: '', baseRate: 100, userId: null, supervisorTechnicianId: null });
 const BLANK_LOGIN = () => ({ email: '', password: '', role: 'TECHNICIAN' });
@@ -28,18 +31,25 @@ const PAN_PATTERN = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 
 @Component({
   selector: 'app-technicians',
-  imports: [FormsModule],
+  imports: [FormsModule, StateComponent],
   templateUrl: './technicians.html',
   styleUrl: './technicians.css',
 })
 export class TechniciansComponent implements OnInit {
   private api = inject(ApiService);
+  private auth = inject(AuthService);
+  private ui = inject(UiService);
+  canManageSalary = computed(() => ['ADMIN', 'DEALER', 'OWNER', 'GM', 'MANAGER'].includes(this.auth.user()?.role ?? ''));
 
   technicians = signal<Technician[]>([]);
   loading = signal(true);
   error = signal('');
   search = signal('');
-  showInactive = signal(false);
+  statusFilter = signal<'active' | 'inactive' | 'all'>('active');
+  specFilter = signal('');
+  showTest = signal(false);
+  menuOpenId = signal<number | null>(null);
+  detail = signal<Technician | null>(null);
 
   // Add/Edit modal
   showForm = signal(false);
@@ -61,20 +71,47 @@ export class TechniciansComponent implements OnInit {
   salaryError = signal('');
   salaryForm = signal({ month: new Date().getMonth() + 1, year: new Date().getFullYear(), baseSalary: 0, bonus: 0, deductions: 0, notes: '' });
 
+  isTest(t: Technician): boolean {
+    return /^(test|idem|p4|worker)/i.test(t.name ?? '') || /^EMP-TEST/i.test(t.employeeCode ?? '');
+  }
+
+  testCount = computed(() => this.technicians().filter(t => this.isTest(t)).length);
+
+  specOptions = computed(() => [...new Set(this.technicians().map(t => t.specialisation).filter((x): x is string => !!x))].sort());
+
   filtered = computed(() => {
     const q = this.search().toLowerCase().trim();
-    const list = this.showInactive() ? this.technicians() : this.technicians().filter(t => t.active);
-    if (!q) return list;
-    return list.filter(t =>
-      t.name.toLowerCase().includes(q) ||
-      t.employeeCode?.toLowerCase().includes(q) ||
-      t.specialisation?.toLowerCase().includes(q)
-    );
+    const status = this.statusFilter();
+    const spec = this.specFilter();
+    const withTest = this.showTest();
+    return this.technicians().filter(t => {
+      if (!withTest && this.isTest(t)) return false;
+      if (status === 'active' && !t.active) return false;
+      if (status === 'inactive' && t.active) return false;
+      if (spec && t.specialisation !== spec) return false;
+      if (!q) return true;
+      return t.name.toLowerCase().includes(q) ||
+        (t.employeeCode ?? '').toLowerCase().includes(q) ||
+        (t.specialisation ?? '').toLowerCase().includes(q) ||
+        (t.phone ?? '').includes(q);
+    });
   });
+
+  toggleMenu(id: number, ev: Event): void {
+    ev.stopPropagation();
+    this.menuOpenId.set(this.menuOpenId() === id ? null : id);
+  }
+
+  closeMenu(): void { this.menuOpenId.set(null); }
+
+  openDetail(t: Technician): void { this.closeMenu(); this.detail.set(t); }
+  closeDetail(): void { this.detail.set(null); }
+
+  specLabel(s?: string): string { return (s ?? '').replace(/_/g, ' '); }
 
   ngOnInit(): void { this.load(); }
 
-  private load(): void {
+  load(): void {
     this.api.getTechnicians().subscribe({
       next: (list) => { this.technicians.set(list); this.loading.set(false); },
       error: () => { this.error.set('Failed to load technicians.'); this.loading.set(false); },
@@ -91,8 +128,9 @@ export class TechniciansComponent implements OnInit {
   }
 
   openEdit(t: Technician): void {
+    this.closeMenu();
     this.editingId.set(t.id);
-    this.form.set({ name: t.name, phone: t.phone, specialisation: t.specialisation, employeeCode: t.employeeCode, panNumber: t.panNumber, aadhaarNumber: t.aadhaarNumber, baseRate: t.baseRate || 100, userId: t.userId ?? null, supervisorTechnicianId: t.supervisorTechnicianId ?? null });
+    this.form.set({ name: t.name, phone: t.phone, specialisation: t.specialisation, employeeCode: t.employeeCode, panNumber: '', aadhaarNumber: '', baseRate: t.baseRate || 100, userId: t.userId ?? null, supervisorTechnicianId: t.supervisorTechnicianId ?? null });
     this.formError.set('');
     this.showForm.set(true);
   }
@@ -135,7 +173,7 @@ export class TechniciansComponent implements OnInit {
 
     if (id) {
       this.api.updateTechnician(id, f).subscribe({
-        next: () => { this.saving.set(false); this.closeForm(); this.load(); },
+        next: () => { this.saving.set(false); this.closeForm(); this.ui.toast('Technician updated'); this.load(); },
         error: (err) => { this.formError.set(apiErrorMessage(err, 'Failed to save.')); this.saving.set(false); },
       });
       return;
@@ -153,18 +191,27 @@ export class TechniciansComponent implements OnInit {
     });
   }
 
-  deactivate(t: Technician): void {
-    if (!confirm(`Mark ${t.name} as inactive? Their historical records will be preserved.`)) return;
-    this.api.deleteTechnician(t.id).subscribe({ next: () => this.load() });
+  async deactivate(t: Technician): Promise<void> {
+    this.closeMenu();
+    if (!await this.ui.confirm(`Mark ${t.name} as inactive? Their historical records will be preserved.`, { title: 'Deactivate technician', confirmLabel: 'Deactivate' })) return;
+    this.api.deleteTechnician(t.id).subscribe({
+      next: () => { this.ui.toast(`${t.name} deactivated`); this.load(); },
+      error: (err) => this.ui.error(apiErrorMessage(err, 'Could not deactivate.')),
+    });
   }
 
-  reassign(t: Technician): void {
-    if (!confirm(`Re-activate ${t.name} at this dealer? A new assignment will be created.`)) return;
-    this.api.reassignTechnician(t.id, { specialisation: t.specialisation }).subscribe({ next: () => this.load() });
+  async reassign(t: Technician): Promise<void> {
+    this.closeMenu();
+    if (!await this.ui.confirm(`Re-activate ${t.name} at this dealer? A new assignment will be created.`, { title: 'Re-activate technician', confirmLabel: 'Re-activate', danger: false })) return;
+    this.api.reassignTechnician(t.id, { specialisation: t.specialisation }).subscribe({
+      next: () => { this.ui.toast(`${t.name} re-activated`); this.load(); },
+      error: (err) => this.ui.error(apiErrorMessage(err, 'Could not re-activate.')),
+    });
   }
 
   // ── Salary ────────────────────────────────────────────────────────────────
   openSalary(t: Technician): void {
+    this.closeMenu();
     this.salaryTechnician.set(t);
     this.salaryError.set('');
     this.salaryForm.set({ month: new Date().getMonth() + 1, year: new Date().getFullYear(), baseSalary: 0, bonus: 0, deductions: 0, notes: '' });
@@ -200,9 +247,9 @@ export class TechniciansComponent implements OnInit {
     });
   }
 
-  deleteSalary(s: TechnicianSalary): void {
+  async deleteSalary(s: TechnicianSalary): Promise<void> {
     const t = this.salaryTechnician();
-    if (!t || !confirm('Delete this salary record?')) return;
+    if (!t || !await this.ui.confirm('Delete this salary record?', { title: 'Delete salary record', confirmLabel: 'Delete' })) return;
     this.api.deleteSalary(s.id).subscribe({
       next: () => this.api.getSalariesByTechnician(t.id).subscribe({ next: (list) => this.salaries.set(list) }),
     });

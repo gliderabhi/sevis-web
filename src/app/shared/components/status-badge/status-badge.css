@@ -1,0 +1,17 @@
+:host { display: inline-flex; }
+.badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; letter-spacing: .02em; white-space: nowrap;
+  background: #f1f5f9; color: #334155;
+}
+.badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .85; }
+.badge-RECEIVED, .badge-OPEN { background: #f1f5f9; color: #475569; }
+.badge-IN_PROGRESS { background: #dbeafe; color: #1d4ed8; }
+.badge-QUALITY_CHECK { background: #fef3c7; color: #b45309; }
+.badge-READY { background: #d1fae5; color: #047857; }
+.badge-DELIVERED { background: #dcfce7; color: #15803d; }
+.badge-CLOSED { background: #e2e8f0; color: #475569; }
+.badge-ACTIVE, .badge-PAID, .badge-APPROVED { background: #dcfce7; color: #15803d; }
+.badge-PENDING, .badge-UNPAID { background: #fef3c7; color: #b45309; }
+.badge-REJECTED, .badge-CANCELLED, .badge-INACTIVE { background: #fee2e2; color: #b91c1c; }

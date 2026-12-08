@@ -7,7 +7,7 @@
 .veh-search-wrap { position: relative; flex: 1; max-width: 28rem; }
 .veh-search-icon { position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%); width: 1rem; height: 1rem; color: #94a3b8; pointer-events: none; }
 .veh-search { width: 100%; padding: 0.5rem 2rem 0.5rem 2.25rem; border: 1px solid #e2e8f0; border-radius: 0.625rem; font-size: 0.875rem; color: #1e293b; background: #fff; outline: none; transition: border-color 0.15s, box-shadow 0.15s; }
-.veh-search:focus { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,.12); }
+.veh-search:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
 .veh-search-clear { position: absolute; right: 0.625rem; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: #94a3b8; font-size: 0.75rem; padding: 0.125rem 0.25rem; }
 .veh-count { font-size: 0.8125rem; color: #94a3b8; white-space: nowrap; }
 
@@ -63,3 +63,6 @@
 .veh-status--in-progress { background: #dbeafe; color: #1d4ed8; }
 .veh-status--ready     { background: #fef9c3; color: #a16207; }
 .veh-status--open      { background: #f0f9ff; color: #0369a1; }
+
+.veh-other-dealer { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 8px; font-size: 10px; font-weight: 600; background: #fef3c7; color: #92400e; }
+.veh-work { margin-top: 2px; font-size: 11px; color: #6b7280; max-width: 320px; white-space: normal; }

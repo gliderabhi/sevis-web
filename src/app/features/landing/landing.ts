@@ -9,7 +9,9 @@ import { SeoService } from '../../core/services/seo.service';
   styleUrl: './landing.css',
 })
 export class LandingComponent implements AfterViewInit, OnDestroy {
+  year = new Date().getFullYear();
   private observer: IntersectionObserver | null = null;
+  private revealFallback = 0;
   private canvas!: HTMLCanvasElement;
   private ctx!: CanvasRenderingContext2D;
   private animId = 0;
@@ -64,6 +66,7 @@ export class LandingComponent implements AfterViewInit, OnDestroy {
       { threshold: 0.12 }
     );
     document.querySelectorAll('.reveal').forEach(el => this.observer!.observe(el));
+    this.revealFallback = window.setTimeout(() => document.querySelectorAll('.reveal:not(.visible)').forEach(el => el.classList.add('visible')), 2500);
 
     // Blob canvas
     this.canvas = document.querySelector('.hero-canvas') as HTMLCanvasElement;
@@ -75,6 +78,7 @@ export class LandingComponent implements AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.observer?.disconnect();
+    clearTimeout(this.revealFallback);
     cancelAnimationFrame(this.animId);
   }
 

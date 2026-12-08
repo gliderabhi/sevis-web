@@ -1,18 +1,21 @@
 import { Component, inject, signal, computed, OnInit, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { UiService } from '../../shared/services/ui.service';
 import { ApiService } from '../../core/services/api';
-import { InventoryItem, Part } from '../../core/models/models';
+import { InventoryImportResult, InventoryItem, Part } from '../../core/models/models';
 import { PartPickerComponent } from '../../shared/components/part-picker/part-picker';
 import { apiErrorMessage } from '../../core/utils/api-error';
 
 @Component({
   selector: 'app-inventory',
-  imports: [FormsModule, PartPickerComponent],
+  imports: [FormsModule, RouterLink, PartPickerComponent],
   templateUrl: './inventory.html',
   styleUrl: './inventory.css',
 })
 export class InventoryComponent implements OnInit {
   private api = inject(ApiService);
+  private ui = inject(UiService);
 
   @ViewChild(PartPickerComponent) partPicker?: PartPickerComponent;
 
@@ -146,13 +149,101 @@ export class InventoryComponent implements OnInit {
     }
   }
 
-  deleteItem(item: InventoryItem): void {
-    if (!confirm(`Delete "${item.name}"? This cannot be undone.`)) return;
+  async deleteItem(item: InventoryItem): Promise<void> {
+    if (!(await this.ui.confirm(`Delete "${item.name}"? This cannot be undone.`, { title: 'Delete item', confirmLabel: 'Delete' }))) return;
     this.api.deleteInventoryItem(item.id).subscribe({
       next: () => {
         this.items.update((list) => list.filter((i) => i.id !== item.id));
+        this.ui.toast('Item deleted');
       },
-      error: () => alert('Failed to delete item.'),
+      error: () => this.ui.error('Failed to delete item.'),
+    });
+  }
+
+  showImport = signal(false);
+  importMode = signal<'add' | 'set'>('add');
+  importFile = signal<File | null>(null);
+  importBusy = signal(false);
+  importError = signal('');
+  importPreview = signal<InventoryImportResult | null>(null);
+  importFilter = signal<'ALL' | 'NEW' | 'UPDATE' | 'UNCHANGED' | 'ERROR'>('ALL');
+
+  importRows = computed(() => {
+    const p = this.importPreview();
+    if (!p) return [];
+    const f = this.importFilter();
+    return (f === 'ALL' ? p.rows : p.rows.filter((r) => r.status === f)).slice(0, 500);
+  });
+
+  openImport(): void {
+    this.importFile.set(null);
+    this.importPreview.set(null);
+    this.importError.set('');
+    this.importFilter.set('ALL');
+    this.showImport.set(true);
+  }
+
+  closeImport(): void {
+    if (this.importBusy()) return;
+    this.showImport.set(false);
+  }
+
+  onImportFileChosen(ev: Event): void {
+    const input = ev.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    input.value = '';
+    this.importFile.set(file);
+    this.importPreview.set(null);
+    if (file) this.runImport(false);
+  }
+
+  setImportMode(mode: 'add' | 'set'): void {
+    this.importMode.set(mode);
+    if (this.importFile()) this.runImport(false);
+  }
+
+  private runImport(apply: boolean): void {
+    const file = this.importFile();
+    if (!file) return;
+    this.importBusy.set(true);
+    this.importError.set('');
+    this.api.importInventory(file, this.importMode(), apply).subscribe({
+      next: (res) => {
+        this.importBusy.set(false);
+        if (apply) {
+          this.showImport.set(false);
+          this.loadItems();
+          this.ui.toast(`Stock updated: ${res.added} added, ${res.updated} updated`);
+        } else {
+          this.importPreview.set(res);
+          this.importFilter.set('ALL');
+        }
+      },
+      error: (err) => {
+        this.importBusy.set(false);
+        this.importPreview.set(null);
+        this.importError.set(apiErrorMessage(err, 'Import failed.'));
+      },
+    });
+  }
+
+  confirmImport(): void {
+    const p = this.importPreview();
+    if (!p || p.added + p.updated === 0) return;
+    this.runImport(true);
+  }
+
+  downloadTemplate(): void {
+    this.api.downloadStockTemplate().subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'stock-import-sample.xlsx';
+        a.click();
+        URL.revokeObjectURL(url);
+      },
+      error: () => this.importError.set('Could not download the sample file.'),
     });
   }
 

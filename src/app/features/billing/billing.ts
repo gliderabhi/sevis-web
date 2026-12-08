@@ -30,10 +30,16 @@ export class BillingComponent implements OnInit {
   uploadSuccess = signal('');
   dragOver = signal(false);
 
+  unpaidOnly = signal(false);
+
+  unpaidInvoices = computed(() => this.invoices().filter(i => !i.paymentMethod));
+  outstanding = computed(() => this.unpaidInvoices().reduce((s, i) => s + (i.grandTotal ?? 0), 0));
+
   filteredInvoices = computed(() => {
     const q = this.search().toLowerCase().trim();
-    if (!q) return this.invoices();
-    return this.invoices().filter(inv =>
+    const base = this.unpaidOnly() ? this.unpaidInvoices() : this.invoices();
+    if (!q) return base;
+    return base.filter(inv =>
       inv.invoiceNumber?.toLowerCase().includes(q) ||
       inv.originalJobCardNumber?.toLowerCase().includes(q) ||
       inv.vehicleRegNo?.toLowerCase().includes(q) ||
