@@ -265,6 +265,22 @@
         }
         <div class="jcd-payment-fields">
           <div class="jcd-field-group">
+            <label class="jcd-field-label">Name</label>
+            <input type="text" [(ngModel)]="taxForm.name" placeholder="" class="jcd-select"/>
+          </div>
+          <div class="jcd-field-group">
+            <label class="jcd-field-label">Phone</label>
+            <input type="text" [(ngModel)]="taxForm.phone" placeholder="" class="jcd-select"/>
+          </div>
+          <div class="jcd-field-group">
+            <label class="jcd-field-label">Email</label>
+            <input type="email" [(ngModel)]="taxForm.email" placeholder="" class="jcd-select"/>
+          </div>
+          <div class="jcd-field-group">
+            <label class="jcd-field-label">Address</label>
+            <textarea [(ngModel)]="taxForm.address" rows="2" class="jcd-select"></textarea>
+          </div>
+          <div class="jcd-field-group">
             <label class="jcd-field-label">Customer type</label>
             <select [(ngModel)]="taxForm.customerType" class="jcd-select">
               <option value="INDIVIDUAL">Individual</option>

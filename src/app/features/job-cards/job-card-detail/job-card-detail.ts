@@ -44,7 +44,12 @@ function emptyExtras() {
 
 function cleanExtras<T extends Record<string, unknown>>(f: T): Record<string, unknown> {
   const o: Record<string, unknown> = { ...f };
-  for (const k of ['discountPercent', 'campaignDiscountPercent', 'extraCharge', 'insuranceLiabilityPercent']) {
+  for (const k of [
+    'discountPercent',
+    'campaignDiscountPercent',
+    'extraCharge',
+    'insuranceLiabilityPercent',
+  ]) {
     if (o[k] == null || o[k] === '') delete o[k];
   }
   return o;
@@ -178,11 +183,31 @@ export class JobCardDetailComponent implements OnInit {
 
   private blankTaxForm() {
     return {
-      customerType: 'INDIVIDUAL', fatherName: '', customerGstin: '', pan: '', accountCode: '',
-      pincode: '', state: '', stateCode: '', billingAddress: '', keyAccountNumber: '',
-      insuranceCompany: '', insuranceType: '', insuranceExpiryDate: '',
-      customerPoNumber: '', customerPoDate: '', nextServiceDate: '', specialObservations: '',
-      placeOfSupply: '', warrantyExpired: '', preparedBy: '', externalJobCardNumber: '',
+      name: '',
+      phone: '',
+      email: '',
+      address: '',
+      customerType: 'INDIVIDUAL',
+      fatherName: '',
+      customerGstin: '',
+      pan: '',
+      accountCode: '',
+      pincode: '',
+      state: '',
+      stateCode: '',
+      billingAddress: '',
+      keyAccountNumber: '',
+      insuranceCompany: '',
+      insuranceType: '',
+      insuranceExpiryDate: '',
+      customerPoNumber: '',
+      customerPoDate: '',
+      nextServiceDate: '',
+      specialObservations: '',
+      placeOfSupply: '',
+      warrantyExpired: '',
+      preparedBy: '',
+      externalJobCardNumber: '',
     };
   }
 
@@ -190,6 +215,10 @@ export class JobCardDetailComponent implements OnInit {
     const jc = this.card();
     if (!jc) return;
     this.taxForm = {
+      name: jc.customer.name ?? '',
+      phone: jc.customer.phone ?? '',
+      email: jc.customer.email ?? '',
+      address: jc.customer.address ?? '',
       customerType: jc.customer.customerType ?? 'INDIVIDUAL',
       fatherName: jc.customer.fatherName ?? '',
       customerGstin: jc.customer.customerGstin ?? '',
@@ -220,6 +249,16 @@ export class JobCardDetailComponent implements OnInit {
     this.taxForm.customerGstin = g;
     if (/^\d{2}/.test(g)) this.taxForm.stateCode = g.substring(0, 2);
   }
+  private changedContact(jc: JCDetail) {
+    const c = jc.customer;
+    const t = this.taxForm;
+    const changed: { name?: string; phone?: string; email?: string; address?: string } = {};
+    if (t.name !== (c.name ?? '')) changed.name = t.name;
+    if (t.phone !== (c.phone ?? '')) changed.phone = t.phone;
+    if (t.email !== (c.email ?? '')) changed.email = t.email;
+    if (t.address !== (c.address ?? '')) changed.address = t.address;
+    return changed;
+  }
   saveTaxDetails() {
     const jc = this.card();
     if (!jc) return;
@@ -229,19 +268,32 @@ export class JobCardDetailComponent implements OnInit {
     this.api
       .updateJobCardDetails(jc.id, {
         customer: {
-          customerType: t.customerType, fatherName: t.fatherName, customerGstin: t.customerGstin,
-          pan: t.pan, accountCode: t.accountCode, pincode: t.pincode, state: t.state,
-          stateCode: t.stateCode, billingAddress: t.billingAddress, keyAccountNumber: t.keyAccountNumber,
+          ...this.changedContact(jc),
+          customerType: t.customerType,
+          fatherName: t.fatherName,
+          customerGstin: t.customerGstin,
+          pan: t.pan,
+          accountCode: t.accountCode,
+          pincode: t.pincode,
+          state: t.state,
+          stateCode: t.stateCode,
+          billingAddress: t.billingAddress,
+          keyAccountNumber: t.keyAccountNumber,
         },
         vehicle: {
-          insuranceCompany: t.insuranceCompany, insuranceType: t.insuranceType,
+          insuranceCompany: t.insuranceCompany,
+          insuranceType: t.insuranceType,
           insuranceExpiryDate: t.insuranceExpiryDate || null,
         },
         jobCard: {
-          customerPoNumber: t.customerPoNumber, customerPoDate: t.customerPoDate || null,
-          specialObservations: t.specialObservations, placeOfSupply: t.placeOfSupply,
-          nextServiceDate: t.nextServiceDate || null, warrantyExpired: t.warrantyExpired || null,
-          preparedBy: t.preparedBy, externalJobCardNumber: t.externalJobCardNumber,
+          customerPoNumber: t.customerPoNumber,
+          customerPoDate: t.customerPoDate || null,
+          specialObservations: t.specialObservations,
+          placeOfSupply: t.placeOfSupply,
+          nextServiceDate: t.nextServiceDate || null,
+          warrantyExpired: t.warrantyExpired || null,
+          preparedBy: t.preparedBy,
+          externalJobCardNumber: t.externalJobCardNumber,
         },
       })
       .subscribe({
@@ -490,7 +542,13 @@ export class JobCardDetailComponent implements OnInit {
     });
   }
 
-  itemExtras(x: { discountPercent?: number | null; campaignDiscountPercent?: number | null; extraCharge?: number | null; insuranceLiabilityPercent?: number | null; floatFlag?: string | null }): string {
+  itemExtras(x: {
+    discountPercent?: number | null;
+    campaignDiscountPercent?: number | null;
+    extraCharge?: number | null;
+    insuranceLiabilityPercent?: number | null;
+    floatFlag?: string | null;
+  }): string {
     const out: string[] = [];
     if (x.discountPercent) out.push('Disc ' + x.discountPercent + '%');
     if (x.campaignDiscountPercent) out.push('Campaign ' + x.campaignDiscountPercent + '%');
@@ -531,7 +589,14 @@ export class JobCardDetailComponent implements OnInit {
   addLabourPartRow() {
     this.newLabourParts = [
       ...this.newLabourParts,
-      { partNumber: '', description: '', partType: 'SPARE_PART', quantity: 1, unitPrice: 0, ...emptyExtras() },
+      {
+        partNumber: '',
+        description: '',
+        partType: 'SPARE_PART',
+        quantity: 1,
+        unitPrice: 0,
+        ...emptyExtras(),
+      },
     ];
   }
   removeLabourPartRow(index: number) {
@@ -590,7 +655,9 @@ export class JobCardDetailComponent implements OnInit {
   private submitLabour(jc: JCDetail, parts: PartRow[]) {
     this.savingLabour.set(true);
     const lf = cleanExtras(this.labourForm);
-    const body = parts.length ? { ...lf, parts: parts.map(({ more, ...r }) => cleanExtras(r)) } : lf;
+    const body = parts.length
+      ? { ...lf, parts: parts.map(({ more, ...r }) => cleanExtras(r)) }
+      : lf;
     this.api.addLabour(jc.id, body).subscribe({
       next: (updatedJc: JCDetail) => {
         this.card.set(updatedJc);
