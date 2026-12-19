@@ -33,6 +33,30 @@ export class JobCardCreateComponent implements OnInit {
 
   fuelTypes = ['PETROL', 'DIESEL', 'CNG', 'ELECTRIC', 'HYBRID'];
 
+  showTax = signal(false);
+  billingSame = signal(true);
+  tax = {
+    customerType: 'INDIVIDUAL',
+    fatherName: '',
+    customerGstin: '',
+    pan: '',
+    pincode: '',
+    state: '',
+    billingAddress: '',
+    keyAccountNumber: '',
+    insuranceCompany: '',
+    insuranceType: '',
+    insuranceExpiryDate: '',
+    customerPoNumber: '',
+    customerPoDate: '',
+    nextServiceDate: '',
+    specialObservations: '',
+  };
+
+  onGstinChange(): void {
+    this.tax.customerGstin = this.tax.customerGstin.trim().toUpperCase();
+  }
+
   // Form model
   form = {
     customer: { phone: '', name: '', email: '', address: '' },
@@ -100,6 +124,15 @@ export class JobCardCreateComponent implements OnInit {
         name: this.form.customer.name,
         email: this.form.customer.email || null,
         address: this.form.customer.address || null,
+        fatherName: this.tax.fatherName || null,
+        customerType: this.tax.customerType,
+        customerGstin: this.tax.customerGstin || null,
+        pan: this.tax.pan || null,
+        pincode: this.tax.pincode || null,
+        state: this.tax.state || null,
+        stateCode: this.tax.customerGstin.length >= 2 ? this.tax.customerGstin.substring(0, 2) : null,
+        billingAddress: this.billingSame() ? null : this.tax.billingAddress || null,
+        keyAccountNumber: this.tax.keyAccountNumber || null,
       },
       vehicle: {
         regNumber: this.form.vehicle.regNumber,
@@ -110,12 +143,19 @@ export class JobCardCreateComponent implements OnInit {
         fuelType: this.form.vehicle.fuelType || null,
         color: this.form.vehicle.color || null,
         chassisNo: this.form.vehicle.chassisNo || null,
+        insuranceCompany: this.tax.insuranceCompany || null,
+        insuranceType: this.tax.insuranceType || null,
+        insuranceExpiryDate: this.tax.insuranceExpiryDate || null,
       },
       serviceType: this.form.serviceType,
       kmIn: this.form.kmIn ?? 0,
       advisorName: this.form.advisorName || null,
       expectedDelivery: this.form.expectedDelivery || null,
       customerComplaint: this.form.customerComplaint || null,
+      customerPoNumber: this.tax.customerPoNumber || null,
+      customerPoDate: this.tax.customerPoDate || null,
+      nextServiceDate: this.tax.nextServiceDate || null,
+      specialObservations: this.tax.specialObservations || null,
     };
 
     this.api.createJobCard(body).subscribe({

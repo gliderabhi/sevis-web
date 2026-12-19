@@ -92,6 +92,16 @@ export interface CustomerInfo {
   phone: string;
   email?: string;
   address?: string;
+  fatherName?: string;
+  customerType?: string;
+  customerGstin?: string;
+  pan?: string;
+  accountCode?: string;
+  pincode?: string;
+  state?: string;
+  stateCode?: string;
+  billingAddress?: string;
+  keyAccountNumber?: string;
 }
 export interface VehicleInfo {
   id: number;
@@ -104,8 +114,18 @@ export interface VehicleInfo {
   engineNo?: string;
   color?: string;
   fuelType?: string;
+  insuranceCompany?: string;
+  insuranceType?: string;
+  insuranceExpiryDate?: string;
 }
-export interface LabourItemInfo {
+export interface ItemTaxFields {
+  discountPercent?: number | null;
+  campaignDiscountPercent?: number | null;
+  extraCharge?: number | null;
+  insuranceLiabilityPercent?: number | null;
+  floatFlag?: string | null;
+}
+export interface LabourItemInfo extends ItemTaxFields {
   id: number;
   description: string;
   type: string;
@@ -177,7 +197,7 @@ export interface VehicleRecord {
   color?: string;
   fuelType?: string;
 }
-export interface PartItemInfo {
+export interface PartItemInfo extends ItemTaxFields {
   id: number;
   partNumber: string;
   description: string;
@@ -246,6 +266,15 @@ export interface JobCardDetail {
   advisorName?: string;
   dateIn?: string;
   dateOut?: string;
+  customerPoNumber?: string;
+  customerPoDate?: string;
+  specialObservations?: string;
+  placeOfSupply?: string;
+  nextServiceDate?: string;
+  warrantyExpired?: string;
+  paymentMethod?: string;
+  preparedBy?: string;
+  externalJobCardNumber?: string;
   customer: CustomerInfo;
   vehicle: VehicleInfo;
   labourItems: LabourItemInfo[];
@@ -258,7 +287,21 @@ export interface JobCardDetail {
 
 // Create request shapes
 export interface CreateJobCardRequest {
-  customer: { phone: string; name: string; email?: string | null; address?: string | null };
+  customer: {
+    phone: string;
+    name: string;
+    email?: string | null;
+    address?: string | null;
+    fatherName?: string | null;
+    customerType?: string | null;
+    customerGstin?: string | null;
+    pan?: string | null;
+    pincode?: string | null;
+    state?: string | null;
+    stateCode?: string | null;
+    billingAddress?: string | null;
+    keyAccountNumber?: string | null;
+  };
   vehicle: {
     regNumber: string;
     make?: string | null;
@@ -268,12 +311,88 @@ export interface CreateJobCardRequest {
     fuelType?: string | null;
     color?: string | null;
     chassisNo?: string | null;
+    insuranceCompany?: string | null;
+    insuranceType?: string | null;
+    insuranceExpiryDate?: string | null;
   };
   serviceType: string;
   kmIn: number;
   advisorName?: string | null;
   expectedDelivery?: string | null;
   customerComplaint?: string | null;
+  customerPoNumber?: string | null;
+  customerPoDate?: string | null;
+  nextServiceDate?: string | null;
+  specialObservations?: string | null;
+}
+
+export interface JobCardDetailsUpdate {
+  customer?: {
+    name?: string | null;
+    phone?: string | null;
+    email?: string | null;
+    address?: string | null;
+    fatherName?: string | null;
+    customerType?: string | null;
+    customerGstin?: string | null;
+    pan?: string | null;
+    accountCode?: string | null;
+    pincode?: string | null;
+    state?: string | null;
+    stateCode?: string | null;
+    billingAddress?: string | null;
+    keyAccountNumber?: string | null;
+  };
+  vehicle?: {
+    model?: string | null;
+    chassisNo?: string | null;
+    engineNo?: string | null;
+    insuranceCompany?: string | null;
+    insuranceType?: string | null;
+    insuranceExpiryDate?: string | null;
+  };
+  jobCard?: {
+    customerPoNumber?: string | null;
+    customerPoDate?: string | null;
+    specialObservations?: string | null;
+    placeOfSupply?: string | null;
+    nextServiceDate?: string | null;
+    warrantyExpired?: string | null;
+    paymentMethod?: string | null;
+    preparedBy?: string | null;
+    externalJobCardNumber?: string | null;
+  };
+}
+
+export interface DealerProfile {
+  id?: number;
+  dealerId?: number;
+  legalName?: string;
+  addressLine1?: string;
+  addressLine2?: string;
+  city?: string;
+  district?: string;
+  state?: string;
+  stateCode?: string;
+  pincode?: string;
+  phone?: string;
+  email?: string;
+  pan?: string;
+  gstin?: string;
+  invoicePrefix?: string;
+  jobCardPrefix?: string;
+  courtCity?: string;
+  authorisedSignatory?: string;
+  updatedAt?: string;
+}
+
+export interface InvoiceDetailsUpdate {
+  gatePassNumber?: string | null;
+  gatePassDate?: string | null;
+  irn?: string | null;
+  ackNumber?: string | null;
+  ackDate?: string | null;
+  signedQr?: string | null;
 }
 
 // ── Inventory ─────────────────────────────────────────────────────────────────
@@ -308,7 +427,7 @@ export interface InventoryImportResult {
 }
 
 // ── Invoices ─────────────────────────────────────────────────────────────────
-export interface InvoiceLineItem {
+export interface InvoiceLineItem extends ItemTaxFields {
   id: number;
   lineNumber?: number;
   hsnCode?: string;
@@ -324,6 +443,8 @@ export interface InvoiceLineItem {
   cgstAmount?: number;
   sgstRate?: number;
   sgstAmount?: number;
+  igstRate?: number;
+  igstAmount?: number;
   totalAmount?: number;
 }
 export interface InvoiceDetail {
@@ -345,6 +466,29 @@ export interface InvoiceDetail {
   totalTaxAmount?: number;
   grandTotal?: number;
   adjustments?: number;
+  igstAmount?: number;
+  customerName?: string;
+  customerFatherName?: string;
+  customerAddress?: string;
+  customerBillingAddress?: string;
+  customerPincode?: string;
+  customerState?: string;
+  customerStateCode?: string;
+  customerType?: string;
+  keyAccountNumber?: string;
+  customerPhone?: string;
+  dealerAddress?: string;
+  dealerStateCode?: string;
+  courtCity?: string;
+  customerPoNumber?: string;
+  customerPoDate?: string;
+  specialObservations?: string;
+  gatePassNumber?: string;
+  gatePassDate?: string;
+  irn?: string;
+  ackNumber?: string;
+  ackDate?: string;
+  signedQr?: string;
   lineItems: InvoiceLineItem[];
 }
 

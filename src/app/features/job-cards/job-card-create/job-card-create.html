@@ -183,6 +183,88 @@
       </div>
     </div>
 
+    <!-- Section 4: Tax invoice details -->
+    <div style="background:#fff;border-radius:12px;border:1px solid #e2e8f0;box-shadow:0 1px 4px rgba(0,0,0,0.05);overflow:hidden;">
+      <button type="button" (click)="showTax.set(!showTax())"
+              style="width:100%;padding:16px 24px;border:none;border-bottom:1px solid #f1f5f9;display:flex;align-items:center;gap:10px;background:#f8fafc;cursor:pointer;text-align:left;">
+        <div style="width:26px;height:26px;border-radius:50%;background:#2563eb;color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;">4</div>
+        <h3 style="margin:0;font-size:13px;font-weight:700;color:#1e293b;">Tax invoice details <span style="font-weight:500;color:#94a3b8;">(optional)</span></h3>
+        <span style="margin-left:auto;font-size:12px;font-weight:600;color:#2563eb;">{{ showTax() ? 'Hide' : 'Show' }}</span>
+      </button>
+      @if (showTax()) {
+      <div class="rg-3" style="padding:20px 24px;">
+        <div class="jcc-field">
+          <label class="jcc-label">Customer Type</label>
+          <select name="custType" [(ngModel)]="tax.customerType" class="jcc-input">
+            <option value="INDIVIDUAL">Individual</option>
+            <option value="COMPANY">Company</option>
+          </select>
+        </div>
+        <div class="jcc-field">
+          <label class="jcc-label">Father Name (S/O)</label>
+          <input type="text" name="fatherName" [(ngModel)]="tax.fatherName" placeholder="e.g. Ramesh Kumar" class="jcc-input"/>
+        </div>
+        <div class="jcc-field">
+          <label class="jcc-label">GSTIN</label>
+          <input type="text" name="custGstin" [(ngModel)]="tax.customerGstin" (ngModelChange)="onGstinChange()" placeholder="15-character GSTIN" maxlength="15" class="jcc-input"/>
+        </div>
+        <div class="jcc-field">
+          <label class="jcc-label">PAN</label>
+          <input type="text" name="custPan" [(ngModel)]="tax.pan" placeholder="e.g. ABCDE1234F" class="jcc-input" maxlength="10"/>
+        </div>
+        <div class="jcc-field">
+          <label class="jcc-label">Pincode</label>
+          <input type="text" name="custPincode" [(ngModel)]="tax.pincode" placeholder="6 digits" class="jcc-input" maxlength="6"/>
+        </div>
+        <div class="jcc-field">
+          <label class="jcc-label">State</label>
+          <input type="text" name="custState" [(ngModel)]="tax.state" placeholder="e.g. Jharkhand" class="jcc-input"/>
+        </div>
+        <div class="jcc-field">
+          <label class="jcc-label">Key Account No.</label>
+          <input type="text" name="keyAccount" [(ngModel)]="tax.keyAccountNumber" placeholder="" class="jcc-input"/>
+        </div>
+        <div class="jcc-field" style="grid-column:span 2;">
+          <label class="jcc-label">Billing Address</label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#475569;">
+            <input type="checkbox" name="billingSame" [checked]="billingSame()" (change)="billingSame.set($any($event.target).checked)"/> Same as address
+          </label>
+          @if (!billingSame()) {
+            <input type="text" name="billingAddress" [(ngModel)]="tax.billingAddress" placeholder="Billing address" class="jcc-input"/>
+          }
+        </div>
+        <div class="jcc-field">
+          <label class="jcc-label">Insurance Company</label>
+          <input type="text" name="insCompany" [(ngModel)]="tax.insuranceCompany" placeholder="" class="jcc-input"/>
+        </div>
+        <div class="jcc-field">
+          <label class="jcc-label">Insurance Type</label>
+          <input type="text" name="insType" [(ngModel)]="tax.insuranceType" placeholder="e.g. Comprehensive" class="jcc-input"/>
+        </div>
+        <div class="jcc-field">
+          <label class="jcc-label">Insurance Expiry</label>
+          <input type="date" name="insExpiry" [(ngModel)]="tax.insuranceExpiryDate" placeholder="" class="jcc-input"/>
+        </div>
+        <div class="jcc-field">
+          <label class="jcc-label">Customer PO No.</label>
+          <input type="text" name="poNumber" [(ngModel)]="tax.customerPoNumber" placeholder="" class="jcc-input"/>
+        </div>
+        <div class="jcc-field">
+          <label class="jcc-label">Customer PO Date</label>
+          <input type="date" name="poDate" [(ngModel)]="tax.customerPoDate" placeholder="" class="jcc-input"/>
+        </div>
+        <div class="jcc-field">
+          <label class="jcc-label">Next Service Date</label>
+          <input type="date" name="nextService" [(ngModel)]="tax.nextServiceDate" placeholder="" class="jcc-input"/>
+        </div>
+        <div class="jcc-field" style="grid-column:1 / -1;">
+          <label class="jcc-label">Special Observations</label>
+          <textarea name="specialObservations" [(ngModel)]="tax.specialObservations" rows="2" class="jcc-input" style="resize:none;font-family:inherit;"></textarea>
+        </div>
+      </div>
+      }
+    </div>
+
     <!-- Actions -->
     <div style="display:flex;align-items:center;justify-content:flex-end;gap:10px;padding-bottom:8px;">
       <button type="button" (click)="cancel()"

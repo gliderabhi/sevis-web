@@ -16,6 +16,9 @@ import {
   ServiceCodeFacets,
   ServiceCodeImportResult,
   InvoiceDetail,
+  InvoiceDetailsUpdate,
+  JobCardDetailsUpdate,
+  DealerProfile,
   AppUser,
   Part,
   PagedResponse,
@@ -145,6 +148,9 @@ export class ApiService {
       body,
     );
   }
+  updateJobCardDetails(id: number, body: JobCardDetailsUpdate): Observable<JobCardDetail> {
+    return this.http.patch<JobCardDetail>(`${BASE}/orders-service/api/job-cards/${id}/details`, body);
+  }
   addLabour(id: number, body: object): Observable<JobCardDetail> {
     return this.http.post<JobCardDetail>(`${BASE}/orders-service/api/job-cards/${id}/labour`, body);
   }
@@ -218,6 +224,15 @@ export class ApiService {
     if (from) params = params.set('from', from);
     if (to) params = params.set('to', to);
     return this.http.get<InvoiceDetail[]>(`${BASE}/orders-service/api/invoices`, { params });
+  }
+  updateInvoiceDetails(id: number, body: InvoiceDetailsUpdate): Observable<InvoiceDetail> {
+    return this.http.patch<InvoiceDetail>(`${BASE}/orders-service/api/invoices/${id}/details`, body);
+  }
+  getDealerProfile(): Observable<DealerProfile> {
+    return this.http.get<DealerProfile>(`${BASE}/orders-service/api/dealer-profile`);
+  }
+  saveDealerProfile(body: DealerProfile): Observable<DealerProfile> {
+    return this.http.put<DealerProfile>(`${BASE}/orders-service/api/dealer-profile`, body);
   }
   getInvoice(id: number): Observable<InvoiceDetail> {
     return this.http.get<InvoiceDetail>(`${BASE}/orders-service/api/invoices/${id}`);

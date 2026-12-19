@@ -250,8 +250,13 @@
                   <th>Type</th>
                   <th class="bil-th-right">Qty</th>
                   <th class="bil-th-right">Rate</th>
-                  <th class="bil-th-right">CGST</th>
-                  <th class="bil-th-right">SGST</th>
+                  <th class="bil-th-right">Disc Amt</th>
+                  @if (hasIgst(inv)) {
+                    <th class="bil-th-right">IGST</th>
+                  } @else {
+                    <th class="bil-th-right">CGST</th>
+                    <th class="bil-th-right">SGST</th>
+                  }
                   <th class="bil-th-right">Total</th>
                 </tr>
               </thead>
@@ -262,16 +267,57 @@
                     <td class="bil-td-muted">{{ li.type ?? '—' }}</td>
                     <td class="bil-td-right bil-td-muted">{{ li.quantity ?? '—' }}</td>
                     <td class="bil-td-right">{{ li.rate != null ? fmt(li.rate) : '—' }}</td>
-                    <td class="bil-td-right bil-td-muted">{{ li.cgstRate != null ? li.cgstRate + '%' : '—' }}</td>
-                    <td class="bil-td-right bil-td-muted">{{ li.sgstRate != null ? li.sgstRate + '%' : '—' }}</td>
+                    <td class="bil-td-right bil-td-muted">{{ li.discountAmount ? fmt(li.discountAmount) : '—' }}</td>
+                    @if (hasIgst(inv)) {
+                      <td class="bil-td-right bil-td-muted">{{ li.igstRate != null ? li.igstRate + '%' : '—' }}</td>
+                    } @else {
+                      <td class="bil-td-right bil-td-muted">{{ li.cgstRate != null ? li.cgstRate + '%' : '—' }}</td>
+                      <td class="bil-td-right bil-td-muted">{{ li.sgstRate != null ? li.sgstRate + '%' : '—' }}</td>
+                    }
                     <td class="bil-td-right bil-td-bold">{{ li.totalAmount != null ? fmt(li.totalAmount) : '—' }}</td>
                   </tr>
                 } @empty {
-                  <tr><td colspan="7" class="bil-empty">No line items</td></tr>
+                  <tr><td colspan="9" class="bil-empty">No line items</td></tr>
                 }
               </tbody>
             </table>
           </div>
+        </div>
+
+        <!-- Gate pass + e-invoice -->
+        <div class="bil-section">
+          <div class="bil-section-title">Gate pass &amp; e-invoice</div>
+          <div class="bil-meta-grid">
+            <div class="bil-meta-card">
+              <div class="bil-meta-label">Gate Pass No</div>
+              <input type="text" class="bil-inv-input" [(ngModel)]="invForm.gatePassNumber" name="gatePassNumber"/>
+            </div>
+            <div class="bil-meta-card">
+              <div class="bil-meta-label">Gate Pass Date</div>
+              <input type="date" class="bil-inv-input" [(ngModel)]="invForm.gatePassDate" name="gatePassDate"/>
+            </div>
+            <div class="bil-meta-card">
+              <div class="bil-meta-label">IRN</div>
+              <input type="text" class="bil-inv-input" [(ngModel)]="invForm.irn" name="irn"/>
+            </div>
+            <div class="bil-meta-card">
+              <div class="bil-meta-label">Ack No</div>
+              <input type="text" class="bil-inv-input" [(ngModel)]="invForm.ackNumber" name="ackNumber"/>
+            </div>
+            <div class="bil-meta-card">
+              <div class="bil-meta-label">Ack Date</div>
+              <input type="text" class="bil-inv-input" [(ngModel)]="invForm.ackDate" name="ackDate"/>
+            </div>
+            <div class="bil-meta-card">
+              <div class="bil-meta-label">Signed QR</div>
+              <input type="text" class="bil-inv-input" [(ngModel)]="invForm.signedQr" name="signedQr"/>
+            </div>
+          </div>
+          @if (invError()) { <div class="bil-inv-msg bil-inv-msg--err">{{ invError() }}</div> }
+          @if (invSaved()) { <div class="bil-inv-msg">Saved</div> }
+          <button type="button" class="bil-pdf-btn" style="margin-top:0.75rem;" [disabled]="savingInv()" (click)="saveInvoiceDetails(inv)">
+            {{ savingInv() ? 'Saving…' : 'Save details' }}
+          </button>
         </div>
 
         <!-- Totals -->
@@ -284,6 +330,11 @@
           @if (inv.totalTaxAmount != null) {
             <div class="bil-totals-row">
               <span>Total Tax</span><span>{{ fmt(inv.totalTaxAmount) }}</span>
+            </div>
+          }
+          @if (inv.igstAmount) {
+            <div class="bil-totals-row">
+              <span>IGST</span><span>{{ fmt(inv.igstAmount) }}</span>
             </div>
           }
           @if (inv.adjustments != null && inv.adjustments !== 0) {

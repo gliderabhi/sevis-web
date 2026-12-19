@@ -1,0 +1,38 @@
+<div class="dp-page">
+  <div>
+    <h2 class="dp-title">Dealer Profile</h2>
+    <p class="dp-subtitle">Printed on every tax invoice and proforma. Also controls invoice and job card numbering.</p>
+  </div>
+
+  @if (error()) {
+    <div class="dp-error">{{ error() }}</div>
+  }
+
+  @if (loading()) {
+    <div class="dp-card dp-muted">Loading…</div>
+  } @else {
+    <form (ngSubmit)="save()" class="dp-form">
+      @for (s of sections; track s.title) {
+        <div class="dp-card">
+          <p class="dp-section">{{ s.title }}</p>
+          <div class="dp-grid">
+            @for (f of s.fields; track f.key) {
+              <div class="dp-field" [class.dp-wide]="f.wide">
+                <label class="dp-label" [for]="'dp-' + f.key">{{ f.label }}</label>
+                @if (f.key === 'gstin') {
+                  <input class="dp-input" [id]="'dp-' + f.key" [name]="f.key" [(ngModel)]="form[f.key]" (ngModelChange)="onGstinChange()" [placeholder]="f.placeholder ?? ''" [attr.maxlength]="f.maxlength ?? null"/>
+                } @else {
+                  <input class="dp-input" [id]="'dp-' + f.key" [name]="f.key" [(ngModel)]="form[f.key]" [placeholder]="f.placeholder ?? ''" [attr.maxlength]="f.maxlength ?? null"/>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      }
+      <div class="dp-actions">
+        @if (updatedAt()) { <span class="dp-muted">Last saved {{ updatedAt() }}</span> }
+        <button type="submit" class="dp-save" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save profile' }}</button>
+      </div>
+    </form>
+  }
+</div>

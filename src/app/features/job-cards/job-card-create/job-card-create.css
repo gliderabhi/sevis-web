@@ -1,0 +1,4 @@
+.jcc-field { display: flex; flex-direction: column; gap: 6px; }
+.jcc-label { font-size: 12px; font-weight: 600; color: #374151; }
+.jcc-input { padding: 10px 13px; font-size: 13px; border: 1.5px solid #e2e8f0; border-radius: 8px; outline: none; color: #1e293b; background: #f8fafc; }
+.jcc-input:focus { border-color: #2563eb; }

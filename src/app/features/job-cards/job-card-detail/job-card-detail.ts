@@ -24,6 +24,30 @@ interface PartRow {
   partType: string;
   quantity: number;
   unitPrice: number;
+  more?: boolean;
+  discountPercent?: number | null;
+  campaignDiscountPercent?: number | null;
+  extraCharge?: number | null;
+  insuranceLiabilityPercent?: number | null;
+  floatFlag?: string;
+}
+
+function emptyExtras() {
+  return {
+    discountPercent: null as number | null,
+    campaignDiscountPercent: null as number | null,
+    extraCharge: null as number | null,
+    insuranceLiabilityPercent: null as number | null,
+    floatFlag: 'N',
+  };
+}
+
+function cleanExtras<T extends Record<string, unknown>>(f: T): Record<string, unknown> {
+  const o: Record<string, unknown> = { ...f };
+  for (const k of ['discountPercent', 'campaignDiscountPercent', 'extraCharge', 'insuranceLiabilityPercent']) {
+    if (o[k] == null || o[k] === '') delete o[k];
+  }
+  return o;
 }
 
 @Component({
@@ -74,6 +98,7 @@ export class JobCardDetailComponent implements OnInit {
     technicianId: null as number | null,
     quantity: 1,
     rate: 0,
+    ...emptyExtras(),
   };
   partForm = {
     labourId: null as number | null,
@@ -82,7 +107,10 @@ export class JobCardDetailComponent implements OnInit {
     partType: 'SPARE_PART',
     quantity: 1,
     unitPrice: 0,
+    ...emptyExtras(),
   };
+  showLabourExtras = signal(false);
+  showPartExtras = signal(false);
   ancillaryForm = { description: '', amount: 0 };
 
   // Parts attached inline while adding a labour item (e.g. engine oil under "Oil change")
@@ -141,6 +169,94 @@ export class JobCardDetailComponent implements OnInit {
   savingPayment = signal(false);
   paymentError = signal('');
   paymentModes = ['CASH', 'CARD', 'UPI', 'ONLINE', 'CHEQUE', 'CREDIT'];
+
+  // Tax invoice details
+  editingTax = signal(false);
+  savingTax = signal(false);
+  taxError = signal('');
+  taxForm = this.blankTaxForm();
+
+  private blankTaxForm() {
+    return {
+      customerType: 'INDIVIDUAL', fatherName: '', customerGstin: '', pan: '', accountCode: '',
+      pincode: '', state: '', stateCode: '', billingAddress: '', keyAccountNumber: '',
+      insuranceCompany: '', insuranceType: '', insuranceExpiryDate: '',
+      customerPoNumber: '', customerPoDate: '', nextServiceDate: '', specialObservations: '',
+      placeOfSupply: '', warrantyExpired: '', preparedBy: '', externalJobCardNumber: '',
+    };
+  }
+
+  openTaxEdit() {
+    const jc = this.card();
+    if (!jc) return;
+    this.taxForm = {
+      customerType: jc.customer.customerType ?? 'INDIVIDUAL',
+      fatherName: jc.customer.fatherName ?? '',
+      customerGstin: jc.customer.customerGstin ?? '',
+      pan: jc.customer.pan ?? '',
+      accountCode: jc.customer.accountCode ?? '',
+      pincode: jc.customer.pincode ?? '',
+      state: jc.customer.state ?? '',
+      stateCode: jc.customer.stateCode ?? '',
+      billingAddress: jc.customer.billingAddress ?? '',
+      keyAccountNumber: jc.customer.keyAccountNumber ?? '',
+      insuranceCompany: jc.vehicle.insuranceCompany ?? '',
+      insuranceType: jc.vehicle.insuranceType ?? '',
+      insuranceExpiryDate: jc.vehicle.insuranceExpiryDate ?? '',
+      customerPoNumber: jc.customerPoNumber ?? '',
+      customerPoDate: jc.customerPoDate ?? '',
+      nextServiceDate: jc.nextServiceDate ?? '',
+      specialObservations: jc.specialObservations ?? '',
+      placeOfSupply: jc.placeOfSupply ?? '',
+      warrantyExpired: jc.warrantyExpired ?? '',
+      preparedBy: jc.preparedBy ?? '',
+      externalJobCardNumber: jc.externalJobCardNumber ?? '',
+    };
+    this.taxError.set('');
+    this.editingTax.set(true);
+  }
+  onTaxGstinChange() {
+    const g = this.taxForm.customerGstin.trim().toUpperCase();
+    this.taxForm.customerGstin = g;
+    if (/^\d{2}/.test(g)) this.taxForm.stateCode = g.substring(0, 2);
+  }
+  saveTaxDetails() {
+    const jc = this.card();
+    if (!jc) return;
+    const t = this.taxForm;
+    this.savingTax.set(true);
+    this.taxError.set('');
+    this.api
+      .updateJobCardDetails(jc.id, {
+        customer: {
+          customerType: t.customerType, fatherName: t.fatherName, customerGstin: t.customerGstin,
+          pan: t.pan, accountCode: t.accountCode, pincode: t.pincode, state: t.state,
+          stateCode: t.stateCode, billingAddress: t.billingAddress, keyAccountNumber: t.keyAccountNumber,
+        },
+        vehicle: {
+          insuranceCompany: t.insuranceCompany, insuranceType: t.insuranceType,
+          insuranceExpiryDate: t.insuranceExpiryDate || null,
+        },
+        jobCard: {
+          customerPoNumber: t.customerPoNumber, customerPoDate: t.customerPoDate || null,
+          specialObservations: t.specialObservations, placeOfSupply: t.placeOfSupply,
+          nextServiceDate: t.nextServiceDate || null, warrantyExpired: t.warrantyExpired || null,
+          preparedBy: t.preparedBy, externalJobCardNumber: t.externalJobCardNumber,
+        },
+      })
+      .subscribe({
+        next: (updatedJc: JCDetail) => {
+          this.card.set(updatedJc);
+          this.savingTax.set(false);
+          this.editingTax.set(false);
+          this.ui.toast('Tax invoice details saved');
+        },
+        error: (err) => {
+          this.taxError.set(apiErrorMessage(err, 'Failed to save tax invoice details.'));
+          this.savingTax.set(false);
+        },
+      });
+  }
 
   // Billing / tax rates
   showBillingForm = signal(false);
@@ -374,6 +490,16 @@ export class JobCardDetailComponent implements OnInit {
     });
   }
 
+  itemExtras(x: { discountPercent?: number | null; campaignDiscountPercent?: number | null; extraCharge?: number | null; insuranceLiabilityPercent?: number | null; floatFlag?: string | null }): string {
+    const out: string[] = [];
+    if (x.discountPercent) out.push('Disc ' + x.discountPercent + '%');
+    if (x.campaignDiscountPercent) out.push('Campaign ' + x.campaignDiscountPercent + '%');
+    if (x.extraCharge) out.push('Extra ' + this.fmt(x.extraCharge));
+    if (x.insuranceLiabilityPercent) out.push('Ins ' + x.insuranceLiabilityPercent + '%');
+    if (x.floatFlag === 'Y') out.push('Float');
+    return out.join(' · ');
+  }
+
   labelOf(s: string): string {
     return s.replace(/_/g, ' ');
   }
@@ -386,7 +512,9 @@ export class JobCardDetailComponent implements OnInit {
       technicianId: null,
       quantity: 1,
       rate: 0,
+      ...emptyExtras(),
     };
+    this.showLabourExtras.set(false);
     this.newLabourParts = [];
     this.labourPartError.set('');
     this.showLabourForm.set(true);
@@ -403,7 +531,7 @@ export class JobCardDetailComponent implements OnInit {
   addLabourPartRow() {
     this.newLabourParts = [
       ...this.newLabourParts,
-      { partNumber: '', description: '', partType: 'SPARE_PART', quantity: 1, unitPrice: 0 },
+      { partNumber: '', description: '', partType: 'SPARE_PART', quantity: 1, unitPrice: 0, ...emptyExtras() },
     ];
   }
   removeLabourPartRow(index: number) {
@@ -461,7 +589,8 @@ export class JobCardDetailComponent implements OnInit {
 
   private submitLabour(jc: JCDetail, parts: PartRow[]) {
     this.savingLabour.set(true);
-    const body = parts.length ? { ...this.labourForm, parts } : this.labourForm;
+    const lf = cleanExtras(this.labourForm);
+    const body = parts.length ? { ...lf, parts: parts.map(({ more, ...r }) => cleanExtras(r)) } : lf;
     this.api.addLabour(jc.id, body).subscribe({
       next: (updatedJc: JCDetail) => {
         this.card.set(updatedJc);
@@ -524,7 +653,9 @@ export class JobCardDetailComponent implements OnInit {
       partType: 'SPARE_PART',
       quantity: 1,
       unitPrice: 0,
+      ...emptyExtras(),
     };
+    this.showPartExtras.set(false);
     this.partError.set('');
     this.partPicker?.clear();
     this.showPartForm.set(true);
@@ -564,8 +695,8 @@ export class JobCardDetailComponent implements OnInit {
         }
         this.checkingStock.set(false);
         this.savingPart.set(true);
-        const { labourId, ...body } = this.partForm;
-        this.api.addPart(jc.id, body).subscribe({
+        const { labourId, ...rest } = this.partForm;
+        this.api.addPart(jc.id, cleanExtras(rest)).subscribe({
           next: (updatedJc: JCDetail) => {
             this.card.set(updatedJc);
             this.savingPart.set(false);

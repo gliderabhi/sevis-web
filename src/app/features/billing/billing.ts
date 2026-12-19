@@ -153,12 +153,65 @@ export class BillingComponent implements OnInit {
     );
   }
 
+  invForm = { gatePassNumber: '', gatePassDate: '', irn: '', ackNumber: '', ackDate: '', signedQr: '' };
+  savingInv = signal(false);
+  invError = signal('');
+  invSaved = signal(false);
+
+  private fillInvForm(d: InvoiceDetail): void {
+    this.invForm = {
+      gatePassNumber: d.gatePassNumber ?? '',
+      gatePassDate: d.gatePassDate ?? '',
+      irn: d.irn ?? '',
+      ackNumber: d.ackNumber ?? '',
+      ackDate: d.ackDate ?? '',
+      signedQr: d.signedQr ?? '',
+    };
+  }
+
+  saveInvoiceDetails(inv: InvoiceDetail): void {
+    const f = this.invForm;
+    this.savingInv.set(true);
+    this.invError.set('');
+    this.invSaved.set(false);
+    this.api
+      .updateInvoiceDetails(inv.id, {
+        gatePassNumber: f.gatePassNumber,
+        gatePassDate: f.gatePassDate || null,
+        irn: f.irn,
+        ackNumber: f.ackNumber,
+        ackDate: f.ackDate,
+        signedQr: f.signedQr,
+      })
+      .subscribe({
+        next: (d) => {
+          this.selectedInvoice.set(d);
+          this.fillInvForm(d);
+          this.invoices.update((list) => list.map((i) => (i.id === d.id ? { ...i, ...d } : i)));
+          this.savingInv.set(false);
+          this.invSaved.set(true);
+        },
+        error: (err) => {
+          this.invError.set(apiErrorMessage(err, 'Failed to save invoice details.'));
+          this.savingInv.set(false);
+        },
+      });
+  }
+
+  hasIgst(inv: InvoiceDetail): boolean {
+    return (inv.lineItems ?? []).some((li) => (li.igstAmount ?? 0) > 0);
+  }
+
   openInvoice(inv: InvoiceDetail): void {
+    this.invError.set('');
+    this.invSaved.set(false);
+    this.fillInvForm(inv);
     this.selectedInvoice.set(inv);
     this.detailLoading.set(true);
     this.api.getInvoice(inv.id).subscribe({
       next: (detail) => {
         this.selectedInvoice.set(detail);
+        this.fillInvForm(detail);
         this.detailLoading.set(false);
       },
       error: () => {

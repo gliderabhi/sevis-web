@@ -21,6 +21,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/billing': 'Billing',
   '/reports': 'Reports',
   '/users': 'Users',
+  '/settings/dealer': 'Dealer Profile',
   '/technicians': 'Technicians',
   '/vehicles': 'Vehicles',
   '/attendance': 'Attendance',
@@ -47,6 +48,7 @@ const NAV_GROUPS: NavGroup[] = [
   ]},
   { label: 'Admin', items: [
     { label: 'Reports', link: '/reports', staffHidden: true, icon: 'M4 20V10m6 10V4m6 16v-7m4 7H2' },
+    { label: 'Dealer Profile', link: '/settings/dealer', staffHidden: true, icon: 'M3 21h18M5 21V7l7-4 7 4v14M9 9h1m4 0h1M9 13h1m4 0h1M9 17h6' },
     { label: 'Users', link: '/users', adminOnly: true, icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z' },
   ]},
 ];

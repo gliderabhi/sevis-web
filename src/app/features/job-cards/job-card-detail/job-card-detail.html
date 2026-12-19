@@ -251,6 +251,187 @@
       </div>
     }
 
+    <!-- Tax invoice details -->
+    <div class="jcd-card">
+      <div class="jcd-section-header">
+        <p class="jcd-section-label">Tax invoice details</p>
+        @if (!auth.isTechnician() && !editingTax()) {
+          <button type="button" class="jcd-small-btn" (click)="openTaxEdit()">Edit</button>
+        }
+      </div>
+      @if (editingTax()) {
+        @if (taxError()) {
+          <div class="jcd-update-error">{{ taxError() }}</div>
+        }
+        <div class="jcd-payment-fields">
+          <div class="jcd-field-group">
+            <label class="jcd-field-label">Customer type</label>
+            <select [(ngModel)]="taxForm.customerType" class="jcd-select">
+              <option value="INDIVIDUAL">Individual</option>
+              <option value="COMPANY">Company</option>
+            </select>
+          </div>
+          <div class="jcd-field-group">
+            <label class="jcd-field-label">Father name (S/O)</label>
+            <input type="text" [(ngModel)]="taxForm.fatherName" placeholder="" class="jcd-select"/>
+          </div>
+          <div class="jcd-field-group">
+            <label class="jcd-field-label">GSTIN</label>
+            <input type="text" [(ngModel)]="taxForm.customerGstin" (ngModelChange)="onTaxGstinChange()" maxlength="15" class="jcd-select"/>
+          </div>
+          <div class="jcd-field-group">
+            <label class="jcd-field-label">PAN</label>
+            <input type="text" [(ngModel)]="taxForm.pan" placeholder="" class="jcd-select" maxlength="10"/>
+          </div>
+          <div class="jcd-field-group">
+            <label class="jcd-field-label">Account code</label>
+            <input type="text" [(ngModel)]="taxForm.accountCode" placeholder="" class="jcd-select"/>
+          </div>
+          <div class="jcd-field-group">
+            <label class="jcd-field-label">Key account no.</label>
+            <input type="text" [(ngModel)]="taxForm.keyAccountNumber" placeholder="" class="jcd-select"/>
+          </div>
+          <div class="jcd-field-group">
+            <label class="jcd-field-label">Pincode</label>
+            <input type="text" [(ngModel)]="taxForm.pincode" placeholder="" class="jcd-select" maxlength="6"/>
+          </div>
+          <div class="jcd-field-group">
+            <label class="jcd-field-label">State</label>
+            <input type="text" [(ngModel)]="taxForm.state" placeholder="" class="jcd-select"/>
+          </div>
+          <div class="jcd-field-group">
+            <label class="jcd-field-label">State code</label>
+            <input type="text" [(ngModel)]="taxForm.stateCode" placeholder="" class="jcd-select" maxlength="2"/>
+          </div>
+          <div class="jcd-field-group">
+            <label class="jcd-field-label">Billing address</label>
+            <input type="text" [(ngModel)]="taxForm.billingAddress" placeholder="Leave blank if same as address" class="jcd-select"/>
+          </div>
+          <div class="jcd-field-group">
+            <label class="jcd-field-label">Place of supply</label>
+            <input type="text" [(ngModel)]="taxForm.placeOfSupply" placeholder="e.g. 20-Jharkhand" class="jcd-select"/>
+          </div>
+          <div class="jcd-field-group">
+            <label class="jcd-field-label">Insurance company</label>
+            <input type="text" [(ngModel)]="taxForm.insuranceCompany" placeholder="" class="jcd-select"/>
+          </div>
+          <div class="jcd-field-group">
+            <label class="jcd-field-label">Insurance type</label>
+            <input type="text" [(ngModel)]="taxForm.insuranceType" placeholder="" class="jcd-select"/>
+          </div>
+          <div class="jcd-field-group">
+            <label class="jcd-field-label">Insurance expiry</label>
+            <input type="date" [(ngModel)]="taxForm.insuranceExpiryDate" placeholder="" class="jcd-select"/>
+          </div>
+          <div class="jcd-field-group">
+            <label class="jcd-field-label">Customer PO no.</label>
+            <input type="text" [(ngModel)]="taxForm.customerPoNumber" placeholder="" class="jcd-select"/>
+          </div>
+          <div class="jcd-field-group">
+            <label class="jcd-field-label">Customer PO date</label>
+            <input type="date" [(ngModel)]="taxForm.customerPoDate" placeholder="" class="jcd-select"/>
+          </div>
+          <div class="jcd-field-group">
+            <label class="jcd-field-label">Next service date</label>
+            <input type="date" [(ngModel)]="taxForm.nextServiceDate" placeholder="" class="jcd-select"/>
+          </div>
+          <div class="jcd-field-group">
+            <label class="jcd-field-label">Warranty expired</label>
+            <select [(ngModel)]="taxForm.warrantyExpired" class="jcd-select">
+              <option value="">—</option>
+              <option value="Y">Yes</option>
+              <option value="N">No</option>
+            </select>
+          </div>
+          <div class="jcd-field-group">
+            <label class="jcd-field-label">External / DMS job card no</label>
+            <input type="text" [(ngModel)]="taxForm.externalJobCardNumber" class="jcd-select"/>
+          </div>
+          <div class="jcd-field-group">
+            <label class="jcd-field-label">Prepared by</label>
+            <input type="text" [(ngModel)]="taxForm.preparedBy" placeholder="" class="jcd-select"/>
+          </div>
+          <div class="jcd-field-group">
+            <label class="jcd-field-label">Special observations</label>
+            <textarea [(ngModel)]="taxForm.specialObservations" rows="2" class="jcd-select"></textarea>
+          </div>
+        </div>
+        <div class="jcd-form-actions">
+          <button type="button" class="jcd-modal-cancel" (click)="editingTax.set(false)">Cancel</button>
+          <button type="button" class="jcd-modal-save jcd-modal-save--blue" [disabled]="savingTax()" (click)="saveTaxDetails()">
+            {{ savingTax() ? 'Saving…' : 'Save' }}
+          </button>
+        </div>
+      } @else {
+        <div class="jcd-info-list">
+          <div class="jcd-info-row">
+            <span class="jcd-info-key">Customer type</span>
+            <span class="jcd-info-val">{{ jc.customer.customerType || '—' }}</span>
+          </div>
+          <div class="jcd-info-row">
+            <span class="jcd-info-key">Father name (S/O)</span>
+            <span class="jcd-info-val">{{ jc.customer.fatherName || '—' }}</span>
+          </div>
+          <div class="jcd-info-row">
+            <span class="jcd-info-key">GSTIN</span>
+            <span class="jcd-info-val">{{ jc.customer.customerGstin || '—' }}</span>
+          </div>
+          <div class="jcd-info-row">
+            <span class="jcd-info-key">PAN</span>
+            <span class="jcd-info-val">{{ jc.customer.pan || '—' }}</span>
+          </div>
+          <div class="jcd-info-row">
+            <span class="jcd-info-key">Account code</span>
+            <span class="jcd-info-val">{{ jc.customer.accountCode || '—' }}</span>
+          </div>
+          <div class="jcd-info-row">
+            <span class="jcd-info-key">Key account no.</span>
+            <span class="jcd-info-val">{{ jc.customer.keyAccountNumber || '—' }}</span>
+          </div>
+          <div class="jcd-info-row">
+            <span class="jcd-info-key">Pincode / State</span>
+            <span class="jcd-info-val">{{ (jc.customer.pincode || '') + ' ' + (jc.customer.state || '') + (jc.customer.stateCode ? ' (' + jc.customer.stateCode + ')' : '') || '—' }}</span>
+          </div>
+          <div class="jcd-info-row">
+            <span class="jcd-info-key">Billing address</span>
+            <span class="jcd-info-val">{{ jc.customer.billingAddress || '—' }}</span>
+          </div>
+          <div class="jcd-info-row">
+            <span class="jcd-info-key">Place of supply</span>
+            <span class="jcd-info-val">{{ jc.placeOfSupply || '—' }}</span>
+          </div>
+          <div class="jcd-info-row">
+            <span class="jcd-info-key">Insurance</span>
+            <span class="jcd-info-val">{{ (jc.vehicle.insuranceCompany || '') + (jc.vehicle.insuranceType ? ' · ' + jc.vehicle.insuranceType : '') + (jc.vehicle.insuranceExpiryDate ? ' · exp ' + fmtDate(jc.vehicle.insuranceExpiryDate) : '') || '—' }}</span>
+          </div>
+          <div class="jcd-info-row">
+            <span class="jcd-info-key">Customer PO</span>
+            <span class="jcd-info-val">{{ (jc.customerPoNumber || '') + (jc.customerPoDate ? ' · ' + fmtDate(jc.customerPoDate) : '') || '—' }}</span>
+          </div>
+          <div class="jcd-info-row">
+            <span class="jcd-info-key">Next service</span>
+            <span class="jcd-info-val">{{ jc.nextServiceDate ? fmtDate(jc.nextServiceDate) : '—' }}</span>
+          </div>
+          <div class="jcd-info-row">
+            <span class="jcd-info-key">Warranty expired</span>
+            <span class="jcd-info-val">{{ jc.warrantyExpired || '—' }}</span>
+          </div>
+          <div class="jcd-info-row">
+            <span class="jcd-info-key">External / DMS job card no</span>
+            <span class="jcd-info-val">{{ jc.externalJobCardNumber || '—' }}</span>
+          </div>
+          <div class="jcd-info-row">
+            <span class="jcd-info-key">Prepared by</span>
+            <span class="jcd-info-val">{{ jc.preparedBy || '—' }}</span>
+          </div>
+          <div class="jcd-info-row">
+            <span class="jcd-info-key">Special observations</span>
+            <span class="jcd-info-val">{{ jc.specialObservations || '—' }}</span>
+          </div>
+        </div>
+      }
+    </div>
+
     <!-- Labour Items -->
     <div class="jcd-table-card">
       <div class="jcd-table-header">
@@ -286,7 +467,8 @@
           <tbody>
             @for (l of jc.labourItems; track l.id) {
               <tr>
-                <td class="font-medium">{{ l.description }}</td>
+                <td class="font-medium">{{ l.description }}
+                @if (itemExtras(l); as ex) { <div class="text-muted" style="font-size:11px;">{{ ex }}</div> }</td>
                 <td><span class="jcd-type-badge">{{ l.type }}</span></td>
                 <td class="text-muted">{{ l.technicianName ?? '—' }}</td>
                 <td>
@@ -372,7 +554,8 @@
             @for (p of allParts(); track p.id) {
               <tr>
                 <td><span class="jcd-part-number">{{ p.partNumber }}</span></td>
-                <td class="font-medium">{{ p.description }}</td>
+                <td class="font-medium">{{ p.description }}
+                @if (itemExtras(p); as ex) { <div class="text-muted" style="font-size:11px;">{{ ex }}</div> }</td>
                 <td class="text-muted">{{ p.labourDescription }}</td>
                 <td><span class="jcd-type-badge">{{ p.partType }}</span></td>
                 <td class="text-right">{{ p.quantity }}</td>
@@ -702,6 +885,38 @@
             <input type="number" [(ngModel)]="labourForm.rate" min="0" class="jcd-input"/>
           </div>
         </div>
+        <div class="jcd-field">
+          <button type="button" class="jcd-small-btn" (click)="showLabourExtras.set(!showLabourExtras())">{{ showLabourExtras() ? 'Hide' : 'More' }} (discounts, extra charge, float)</button>
+        </div>
+        @if (showLabourExtras()) {
+          <div class="jcd-field-row">
+            <div class="jcd-field">
+              <label class="jcd-label">Disc %</label>
+              <input type="number" [(ngModel)]="labourForm.discountPercent" min="0" max="100" class="jcd-input"/>
+            </div>
+            <div class="jcd-field">
+              <label class="jcd-label">Campaign Disc %</label>
+              <input type="number" [(ngModel)]="labourForm.campaignDiscountPercent" min="0" max="100" class="jcd-input"/>
+            </div>
+          </div>
+          <div class="jcd-field-row">
+            <div class="jcd-field">
+              <label class="jcd-label">Extra Chg (₹)</label>
+              <input type="number" [(ngModel)]="labourForm.extraCharge" min="0" class="jcd-input"/>
+            </div>
+            <div class="jcd-field">
+              <label class="jcd-label">Insurance Liability %</label>
+              <input type="number" [(ngModel)]="labourForm.insuranceLiabilityPercent" min="0" max="100" class="jcd-input"/>
+            </div>
+          </div>
+          <div class="jcd-field">
+            <label class="jcd-label">Float</label>
+            <select [(ngModel)]="labourForm.floatFlag" class="jcd-select">
+              <option value="N">N</option>
+              <option value="Y">Y</option>
+            </select>
+          </div>
+        }
 
         <div class="jcd-field" style="margin-top:8px;border-top:1px solid #e2e8f0;padding-top:14px;">
           <div style="display:flex;align-items:center;justify-content:space-between;">
@@ -748,6 +963,30 @@
                     <input type="number" [(ngModel)]="row.unitPrice" [name]="'labourPartUnitPrice' + $index" min="0" class="jcd-input"/>
                   </div>
                 </div>
+                <div class="jcd-field">
+                  <button type="button" class="jcd-small-btn" (click)="row.more = !row.more">{{ row.more ? 'Hide' : 'More' }} (discounts, extra charge, float)</button>
+                </div>
+                @if (row.more) {
+                  <div class="jcd-field-row">
+                    <div class="jcd-field"><label class="jcd-label">Disc %</label>
+                      <input type="number" [(ngModel)]="row.discountPercent" [name]="'lpdiscountPercent' + $index" min="0" class="jcd-input"/>
+                    </div>
+                    <div class="jcd-field"><label class="jcd-label">Campaign Disc %</label>
+                      <input type="number" [(ngModel)]="row.campaignDiscountPercent" [name]="'lpcampaignDiscountPercent' + $index" min="0" class="jcd-input"/>
+                    </div>
+                  </div>
+                  <div class="jcd-field-row">
+                    <div class="jcd-field"><label class="jcd-label">Extra Chg (₹)</label>
+                      <input type="number" [(ngModel)]="row.extraCharge" [name]="'lpextraCharge' + $index" min="0" class="jcd-input"/>
+                    </div>
+                    <div class="jcd-field"><label class="jcd-label">Insurance Liability %</label>
+                      <input type="number" [(ngModel)]="row.insuranceLiabilityPercent" [name]="'lpinsuranceLiabilityPercent' + $index" min="0" class="jcd-input"/>
+                    </div>
+                  </div>
+                  <div class="jcd-field"><label class="jcd-label">Float</label>
+                    <select [(ngModel)]="row.floatFlag" [name]="'lpfloat' + $index" class="jcd-select"><option value="N">N</option><option value="Y">Y</option></select>
+                  </div>
+                }
               }
             </div>
           }
@@ -814,6 +1053,38 @@
               <input type="number" [(ngModel)]="partForm.unitPrice" min="0" class="jcd-input"/>
             </div>
           </div>
+        <div class="jcd-field">
+          <button type="button" class="jcd-small-btn" (click)="showPartExtras.set(!showPartExtras())">{{ showPartExtras() ? 'Hide' : 'More' }} (discounts, extra charge, float)</button>
+        </div>
+        @if (showPartExtras()) {
+          <div class="jcd-field-row">
+            <div class="jcd-field">
+              <label class="jcd-label">Disc %</label>
+              <input type="number" [(ngModel)]="partForm.discountPercent" min="0" max="100" class="jcd-input"/>
+            </div>
+            <div class="jcd-field">
+              <label class="jcd-label">Campaign Disc %</label>
+              <input type="number" [(ngModel)]="partForm.campaignDiscountPercent" min="0" max="100" class="jcd-input"/>
+            </div>
+          </div>
+          <div class="jcd-field-row">
+            <div class="jcd-field">
+              <label class="jcd-label">Extra Chg (₹)</label>
+              <input type="number" [(ngModel)]="partForm.extraCharge" min="0" class="jcd-input"/>
+            </div>
+            <div class="jcd-field">
+              <label class="jcd-label">Insurance Liability %</label>
+              <input type="number" [(ngModel)]="partForm.insuranceLiabilityPercent" min="0" max="100" class="jcd-input"/>
+            </div>
+          </div>
+          <div class="jcd-field">
+            <label class="jcd-label">Float</label>
+            <select [(ngModel)]="partForm.floatFlag" class="jcd-select">
+              <option value="N">N</option>
+              <option value="Y">Y</option>
+            </select>
+          </div>
+        }
         }
       </div>
       <div class="jcd-modal-footer">
