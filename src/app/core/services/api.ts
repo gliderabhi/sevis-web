@@ -246,6 +246,11 @@ export class ApiService {
   getInvoicePdfBlob(id: number): Observable<Blob> {
     return this.http.get(`${BASE}/orders-service/api/invoices/${id}/pdf`, { responseType: 'blob' });
   }
+  getProformaPdfBlob(jobCardId: number): Observable<Blob> {
+    return this.http.get(`${BASE}/orders-service/api/job-cards/${jobCardId}/proforma`, {
+      responseType: 'blob',
+    });
+  }
   uploadInvoicePdf(pdfBytes: ArrayBuffer): Observable<InvoiceDetail> {
     return this.http.post<InvoiceDetail>(`${BASE}/orders-service/api/invoices/upload`, pdfBytes, {
       headers: { 'Content-Type': 'application/pdf' },
@@ -264,20 +269,32 @@ export class ApiService {
     return this.http.get<Part[]>(`${BASE}/inventory-service/api/parts/search`, { params });
   }
   downloadPartsTemplate(): Observable<Blob> {
-    return this.http.get(`${BASE}/inventory-service/api/parts/import/template`, { responseType: 'blob' });
+    return this.http.get(`${BASE}/inventory-service/api/parts/import/template`, {
+      responseType: 'blob',
+    });
   }
   downloadStockTemplate(): Observable<Blob> {
-    return this.http.get(`${BASE}/inventory-service/api/inventory/import/template`, { responseType: 'blob' });
+    return this.http.get(`${BASE}/inventory-service/api/inventory/import/template`, {
+      responseType: 'blob',
+    });
   }
   searchServiceCodes(p: {
-    q?: string; brand?: string; appliesTo?: string; category?: string; page: number; size: number;
+    q?: string;
+    brand?: string;
+    appliesTo?: string;
+    category?: string;
+    page: number;
+    size: number;
   }): Observable<PagedResponse<ServiceCode>> {
     let params = new HttpParams().set('page', p.page).set('size', p.size);
     if (p.q) params = params.set('q', p.q);
     if (p.brand) params = params.set('brand', p.brand);
     if (p.appliesTo) params = params.set('appliesTo', p.appliesTo);
     if (p.category) params = params.set('category', p.category);
-    return this.http.get<PagedResponse<ServiceCode>>(`${BASE}/inventory-service/api/service-codes`, { params });
+    return this.http.get<PagedResponse<ServiceCode>>(
+      `${BASE}/inventory-service/api/service-codes`,
+      { params },
+    );
   }
   getServiceCodeFacets(): Observable<ServiceCodeFacets> {
     return this.http.get<ServiceCodeFacets>(`${BASE}/inventory-service/api/service-codes/facets`);
@@ -290,7 +307,11 @@ export class ApiService {
       params: new HttpParams().set('brand', brand),
     });
   }
-  importServiceCodes(file: File, apply: boolean, brand?: string): Observable<ServiceCodeImportResult> {
+  importServiceCodes(
+    file: File,
+    apply: boolean,
+    brand?: string,
+  ): Observable<ServiceCodeImportResult> {
     const body = new FormData();
     body.append('file', file);
     let params = new HttpParams().set('apply', apply);
@@ -302,7 +323,9 @@ export class ApiService {
     );
   }
   downloadServiceCodesTemplate(): Observable<Blob> {
-    return this.http.get(`${BASE}/inventory-service/api/service-codes/import/template`, { responseType: 'blob' });
+    return this.http.get(`${BASE}/inventory-service/api/service-codes/import/template`, {
+      responseType: 'blob',
+    });
   }
   getPartBrands(): Observable<string[]> {
     return this.http.get<string[]>(`${BASE}/inventory-service/api/parts/brands`);
@@ -315,11 +338,9 @@ export class ApiService {
     body.append('file', file);
     let params = new HttpParams().set('apply', apply);
     if (brand) params = params.set('brand', brand);
-    return this.http.post<PartImportResult>(
-      `${BASE}/inventory-service/api/parts/import`,
-      body,
-      { params },
-    );
+    return this.http.post<PartImportResult>(`${BASE}/inventory-service/api/parts/import`, body, {
+      params,
+    });
   }
 
   // ── Technicians ───────────────────────────────────────────────────────────

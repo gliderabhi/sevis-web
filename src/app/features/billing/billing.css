@@ -290,6 +290,41 @@
   text-decoration: none; cursor: pointer; transition: background 0.15s;
 }
 .bil-pdf-btn:hover { background: #dbeafe; }
+.bil-pdf-btn:disabled { opacity: 0.6; cursor: default; }
+
+.bil-pf-search {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.75rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.625rem;
+  font-size: 0.875rem;
+  color: #1e293b;
+  background: #fff;
+  outline: none;
+}
+.bil-pf-search:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+.bil-pf-list { display: flex; flex-direction: column; gap: 0.5rem; }
+.bil-pf-item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "main amt" "sub amt";
+  gap: 0.125rem 0.75rem;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  padding: 0.625rem 0.875rem;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.625rem;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.bil-pf-item:hover:not(:disabled) { background: #eff6ff; border-color: #bfdbfe; }
+.bil-pf-item:disabled { opacity: 0.6; cursor: default; }
+.bil-pf-main { grid-area: main; display: flex; gap: 0.75rem; align-items: baseline; font-size: 0.875rem; }
+.bil-pf-sub { grid-area: sub; font-size: 0.75rem; color: #94a3b8; }
+.bil-pf-amt { grid-area: amt; font-size: 0.875rem; font-weight: 600; color: #1e293b; }
 .bil-close-btn  {
   background: #f8fafc;
   border: 1px solid #e2e8f0;

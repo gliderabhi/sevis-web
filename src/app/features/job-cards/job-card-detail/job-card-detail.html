@@ -19,6 +19,20 @@
             Closed — read only
           </span>
         }
+        <button (click)="openProforma()" class="jcd-action-btn jcd-action-btn--ghost" [disabled]="loadingProforma()" title="Estimate before the final tax invoice">
+          @if (loadingProforma()) {
+            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" class="jcd-spin" style="pointer-events:none;">
+              <circle cx="12" cy="12" r="10" stroke="rgba(100,116,139,0.3)" stroke-width="4"/>
+              <path fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+            </svg>
+            Generating…
+          } @else {
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="pointer-events:none;">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+            </svg>
+            Proforma
+          }
+        </button>
         <button (click)="previewPdf()" class="jcd-action-btn jcd-action-btn--ghost" [disabled]="loadingPdfPreview()">
           @if (loadingPdfPreview()) {
             <svg width="14" height="14" fill="none" viewBox="0 0 24 24" class="jcd-spin" style="pointer-events:none;">
@@ -54,6 +68,9 @@
       }
       @if (pdfPreviewError()) {
         <div class="jcd-update-error" style="margin-top:8px;">{{ pdfPreviewError() }}</div>
+      }
+      @if (proformaError()) {
+        <div class="jcd-update-error" style="margin-top:8px;">{{ proformaError() }}</div>
       }
     }
   </div>

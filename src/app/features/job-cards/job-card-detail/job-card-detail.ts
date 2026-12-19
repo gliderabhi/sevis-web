@@ -4,15 +4,27 @@ import { Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { ApiService } from '../../../core/services/api';
 import { AuthService } from '../../../core/services/auth';
-import { JobCardDetail as JCDetail, Part, Technician, InventoryItem } from '../../../core/models/models';
+import {
+  JobCardDetail as JCDetail,
+  Part,
+  Technician,
+  InventoryItem,
+} from '../../../core/models/models';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge';
 import { PartPickerComponent } from '../../../shared/components/part-picker/part-picker';
 import { apiErrorMessage } from '../../../core/utils/api-error';
+import { downloadPdf } from '../../../core/utils/pdf-download';
 import { UiService } from '../../../shared/services/ui.service';
 
 const STATUS_STEPS = ['OPEN', 'IN_PROGRESS', 'QUALITY_CHECK', 'READY', 'DELIVERED', 'CLOSED'];
 
-interface PartRow { partNumber: string; description: string; partType: string; quantity: number; unitPrice: number; }
+interface PartRow {
+  partNumber: string;
+  description: string;
+  partType: string;
+  quantity: number;
+  unitPrice: number;
+}
 
 @Component({
   selector: 'app-job-card-detail',
@@ -56,8 +68,21 @@ export class JobCardDetailComponent implements OnInit {
   technicians = signal<Technician[]>([]);
 
   // Form data models
-  labourForm = { description: '', type: 'MECHANICAL', technicianId: null as number | null, quantity: 1, rate: 0 };
-  partForm = { labourId: null as number | null, partNumber: '', description: '', partType: 'SPARE_PART', quantity: 1, unitPrice: 0 };
+  labourForm = {
+    description: '',
+    type: 'MECHANICAL',
+    technicianId: null as number | null,
+    quantity: 1,
+    rate: 0,
+  };
+  partForm = {
+    labourId: null as number | null,
+    partNumber: '',
+    description: '',
+    partType: 'SPARE_PART',
+    quantity: 1,
+    unitPrice: 0,
+  };
   ancillaryForm = { description: '', amount: 0 };
 
   // Parts attached inline while adding a labour item (e.g. engine oil under "Oil change")
@@ -67,20 +92,20 @@ export class JobCardDetailComponent implements OnInit {
   allParts = computed(() => {
     const card = this.card();
     if (!card) return [];
-    const fromLabour = (card.labourItems ?? []).flatMap(l =>
-      (l.parts ?? []).map(p => ({ ...p, labourId: l.id, labourDescription: l.description }))
+    const fromLabour = (card.labourItems ?? []).flatMap((l) =>
+      (l.parts ?? []).map((p) => ({ ...p, labourId: l.id, labourDescription: l.description })),
     );
-    const seenIds = new Set(fromLabour.map(p => p.id));
+    const seenIds = new Set(fromLabour.map((p) => p.id));
     const directParts = (card.parts ?? [])
-      .filter(p => !seenIds.has(p.id))
-      .map(p => {
+      .filter((p) => !seenIds.has(p.id))
+      .map((p) => {
         const labour = (p as any).labourId
-          ? (card.labourItems ?? []).find(l => l.id === (p as any).labourId)
+          ? (card.labourItems ?? []).find((l) => l.id === (p as any).labourId)
           : null;
         return {
           ...p,
           labourId: labour?.id,
-          labourDescription: labour?.description ?? "—",
+          labourDescription: labour?.description ?? '—',
         };
       });
     return [...fromLabour, ...directParts];
@@ -98,7 +123,7 @@ export class JobCardDetailComponent implements OnInit {
   isClosed = computed(() => this.card()?.status === 'CLOSED');
   isPaid = computed(() => this.card()?.billing?.paymentStatus === 'PAID');
   hasPendingLabour = computed(() =>
-    (this.card()?.labourItems ?? []).some(l => l.technicianId != null && l.taskStatus !== 'DONE')
+    (this.card()?.labourItems ?? []).some((l) => l.technicianId != null && l.taskStatus !== 'DONE'),
   );
   // Payment only becomes relevant once there's actual labour work on the job card and none
   // of it is still pending — a job card with no labour items yet has nothing to bill for.
@@ -181,7 +206,9 @@ export class JobCardDetailComponent implements OnInit {
   }
 
   assignedTechnicians(): string {
-    const names = new Set((this.card()?.labourItems ?? []).map(l => l.technicianName).filter((n): n is string => !!n));
+    const names = new Set(
+      (this.card()?.labourItems ?? []).map((l) => l.technicianName).filter((n): n is string => !!n),
+    );
     return [...names].join(', ');
   }
 
@@ -228,7 +255,7 @@ export class JobCardDetailComponent implements OnInit {
         error: (err) => {
           this.pdfDownloadError.set(apiErrorMessage(err, 'Failed to download invoice.'));
           this.downloadingPdf.set(false);
-        }
+        },
       });
       return;
     }
@@ -242,13 +269,13 @@ export class JobCardDetailComponent implements OnInit {
           error: (err) => {
             this.pdfDownloadError.set(apiErrorMessage(err, 'Failed to download invoice.'));
             this.downloadingPdf.set(false);
-          }
+          },
         });
       },
       error: (err) => {
         this.pdfDownloadError.set(apiErrorMessage(err, 'Failed to generate invoice.'));
         this.downloadingPdf.set(false);
-      }
+      },
     });
   }
 
@@ -283,8 +310,27 @@ export class JobCardDetailComponent implements OnInit {
         tab?.close();
         this.pdfPreviewError.set(apiErrorMessage(err, 'Failed to generate invoice.'));
         this.loadingPdfPreview.set(false);
-      }
+      },
     });
+  }
+
+  loadingProforma = signal(false);
+  proformaError = signal('');
+
+  openProforma(): void {
+    const jc = this.card();
+    if (!jc || this.loadingProforma()) return;
+    this.proformaError.set('');
+    this.loadingProforma.set(true);
+    downloadPdf(
+      this.api.getProformaPdfBlob(jc.id),
+      'Proforma-' + jc.jobCardNumber + '.pdf',
+      (err) => {
+        if (err)
+          this.proformaError.set(apiErrorMessage(err, 'Failed to generate proforma invoice.'));
+        this.loadingProforma.set(false);
+      },
+    );
   }
 
   private openPdfInTab(invoiceId: number, tab: Window | null): void {
@@ -306,7 +352,7 @@ export class JobCardDetailComponent implements OnInit {
         tab?.close();
         this.pdfPreviewError.set(apiErrorMessage(err, 'Failed to load invoice preview.'));
         this.loadingPdfPreview.set(false);
-      }
+      },
     });
   }
 
@@ -321,7 +367,11 @@ export class JobCardDetailComponent implements OnInit {
 
   fmtDate(d: string | undefined): string {
     if (!d) return '—';
-    return new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    return new Date(d).toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
   }
 
   labelOf(s: string): string {
@@ -330,20 +380,31 @@ export class JobCardDetailComponent implements OnInit {
 
   // Labour Management
   openLabourForm() {
-    this.labourForm = { description: '', type: 'MECHANICAL', technicianId: null, quantity: 1, rate: 0 };
+    this.labourForm = {
+      description: '',
+      type: 'MECHANICAL',
+      technicianId: null,
+      quantity: 1,
+      rate: 0,
+    };
     this.newLabourParts = [];
     this.labourPartError.set('');
     this.showLabourForm.set(true);
   }
   onTechnicianSelected(technicianId: number | null) {
     this.labourForm.technicianId = technicianId;
-    const tech = this.technicians().find(t => t.id === technicianId);
+    const tech = this.technicians().find((t) => t.id === technicianId);
     this.labourForm.rate = tech?.baseRate ?? 0;
   }
-  closeLabourForm() { this.showLabourForm.set(false); }
+  closeLabourForm() {
+    this.showLabourForm.set(false);
+  }
 
   addLabourPartRow() {
-    this.newLabourParts = [...this.newLabourParts, { partNumber: '', description: '', partType: 'SPARE_PART', quantity: 1, unitPrice: 0 }];
+    this.newLabourParts = [
+      ...this.newLabourParts,
+      { partNumber: '', description: '', partType: 'SPARE_PART', quantity: 1, unitPrice: 0 },
+    ];
   }
   removeLabourPartRow(index: number) {
     this.newLabourParts = this.newLabourParts.filter((_, i) => i !== index);
@@ -365,8 +426,8 @@ export class JobCardDetailComponent implements OnInit {
     const jc = this.card();
     if (!jc) return;
 
-    const rows = this.newLabourParts.filter(r => r.partNumber.trim() || r.description.trim());
-    if (rows.some(r => !r.partNumber.trim() || !r.description.trim())) {
+    const rows = this.newLabourParts.filter((r) => r.partNumber.trim() || r.description.trim());
+    if (rows.some((r) => !r.partNumber.trim() || !r.description.trim())) {
       this.labourPartError.set('Each part needs a part number and description.');
       return;
     }
@@ -378,13 +439,13 @@ export class JobCardDetailComponent implements OnInit {
     }
 
     this.checkingStock.set(true);
-    forkJoin(rows.map(r => this.api.getStockByPartNumber(r.partNumber, jc.dealerId))).subscribe({
+    forkJoin(rows.map((r) => this.api.getStockByPartNumber(r.partNumber, jc.dealerId))).subscribe({
       next: (stocks) => {
         this.checkingStock.set(false);
         for (let i = 0; i < rows.length; i++) {
           if (stocks[i].quantity < rows[i].quantity) {
             this.labourPartError.set(
-              `Insufficient stock for "${rows[i].partNumber}". Available: ${stocks[i].quantity}, requested: ${rows[i].quantity}.`
+              `Insufficient stock for "${rows[i].partNumber}". Available: ${stocks[i].quantity}, requested: ${rows[i].quantity}.`,
             );
             return;
           }
@@ -394,7 +455,7 @@ export class JobCardDetailComponent implements OnInit {
       error: () => {
         this.checkingStock.set(false);
         this.labourPartError.set('One or more parts were not found in stock.');
-      }
+      },
     });
   }
 
@@ -410,15 +471,25 @@ export class JobCardDetailComponent implements OnInit {
       error: (err) => {
         this.labourPartError.set(apiErrorMessage(err, 'Failed to add labour.'));
         this.savingLabour.set(false);
-      }
+      },
     });
   }
   async deleteLabour(id: number | string) {
     const jc = this.card();
-    if (!jc || !(await this.ui.confirm('Remove this labour item from the job card?', { title: 'Remove labour item', confirmLabel: 'Remove' }))) return;
+    if (
+      !jc ||
+      !(await this.ui.confirm('Remove this labour item from the job card?', {
+        title: 'Remove labour item',
+        confirmLabel: 'Remove',
+      }))
+    )
+      return;
     this.api.deleteLabour(jc.id, id as number).subscribe({
-      next: (updatedJc: JCDetail) => { this.card.set(updatedJc); this.ui.toast('Removed'); },
-      error: () => this.ui.error('Could not remove the item')
+      next: (updatedJc: JCDetail) => {
+        this.card.set(updatedJc);
+        this.ui.toast('Removed');
+      },
+      error: () => this.ui.error('Could not remove the item'),
     });
   }
 
@@ -427,7 +498,7 @@ export class JobCardDetailComponent implements OnInit {
     if (!jc) return;
     const next = currentStatus === 'DONE' ? 'PENDING' : 'DONE';
     this.api.updateLabourStatus(jc.id, labourId, next).subscribe({
-      next: (updatedJc: JCDetail) => this.card.set(updatedJc)
+      next: (updatedJc: JCDetail) => this.card.set(updatedJc),
     });
   }
 
@@ -446,7 +517,14 @@ export class JobCardDetailComponent implements OnInit {
   // Parts Management
   openPartForm(labourId?: number) {
     const preselected = labourId ?? this.card()?.labourItems[0]?.id ?? null;
-    this.partForm = { labourId: preselected, partNumber: '', description: '', partType: 'SPARE_PART', quantity: 1, unitPrice: 0 };
+    this.partForm = {
+      labourId: preselected,
+      partNumber: '',
+      description: '',
+      partType: 'SPARE_PART',
+      quantity: 1,
+      unitPrice: 0,
+    };
     this.partError.set('');
     this.partPicker?.clear();
     this.showPartForm.set(true);
@@ -479,7 +557,7 @@ export class JobCardDetailComponent implements OnInit {
         }
         if (stock.quantity < this.partForm.quantity) {
           this.partError.set(
-            `Insufficient stock for "${this.partForm.partNumber}". Available: ${stock.quantity}, requested: ${this.partForm.quantity}.`
+            `Insufficient stock for "${this.partForm.partNumber}". Available: ${stock.quantity}, requested: ${this.partForm.quantity}.`,
           );
           this.checkingStock.set(false);
           return;
@@ -496,21 +574,31 @@ export class JobCardDetailComponent implements OnInit {
           error: (err) => {
             this.partError.set(apiErrorMessage(err, 'Failed to add part.'));
             this.savingPart.set(false);
-          }
+          },
         });
       },
       error: () => {
         this.partError.set(`Part "${this.partForm.partNumber}" not found in stock.`);
         this.checkingStock.set(false);
-      }
+      },
     });
   }
   async deletePart(id: number | string) {
     const jc = this.card();
-    if (!jc || !(await this.ui.confirm('Remove this part from the job card?', { title: 'Remove part', confirmLabel: 'Remove' }))) return;
+    if (
+      !jc ||
+      !(await this.ui.confirm('Remove this part from the job card?', {
+        title: 'Remove part',
+        confirmLabel: 'Remove',
+      }))
+    )
+      return;
     this.api.deletePart(jc.id, id as number).subscribe({
-      next: (updatedJc: JCDetail) => { this.card.set(updatedJc); this.ui.toast('Removed'); },
-      error: () => this.ui.error('Could not remove the item')
+      next: (updatedJc: JCDetail) => {
+        this.card.set(updatedJc);
+        this.ui.toast('Removed');
+      },
+      error: () => this.ui.error('Could not remove the item'),
     });
   }
 
@@ -533,7 +621,7 @@ export class JobCardDetailComponent implements OnInit {
           this.api.getInventory().subscribe({
             next: (allItems) => {
               const ancillaryOnly = allItems.filter(
-                (i) => (i.category || '').toUpperCase() === 'ANCILLARY'
+                (i) => (i.category || '').toUpperCase() === 'ANCILLARY',
               );
               this.inventoryAncillaryItems.set(ancillaryOnly.length > 0 ? ancillaryOnly : allItems);
               this.loadingAncillaryInventory.set(false);
@@ -546,7 +634,7 @@ export class JobCardDetailComponent implements OnInit {
         this.api.getInventory().subscribe({
           next: (allItems) => {
             const ancillaryOnly = allItems.filter(
-              (i) => (i.category || '').toUpperCase() === 'ANCILLARY'
+              (i) => (i.category || '').toUpperCase() === 'ANCILLARY',
             );
             this.inventoryAncillaryItems.set(ancillaryOnly.length > 0 ? ancillaryOnly : allItems);
             this.loadingAncillaryInventory.set(false);
@@ -585,15 +673,25 @@ export class JobCardDetailComponent implements OnInit {
         this.savingAncillary.set(false);
         this.closeAncillaryForm();
       },
-      error: () => this.savingAncillary.set(false)
+      error: () => this.savingAncillary.set(false),
     });
   }
   async deleteAncillary(id: number | string) {
     const jc = this.card();
-    if (!jc || !(await this.ui.confirm('Remove this ancillary item from the job card?', { title: 'Remove ancillary item', confirmLabel: 'Remove' }))) return;
+    if (
+      !jc ||
+      !(await this.ui.confirm('Remove this ancillary item from the job card?', {
+        title: 'Remove ancillary item',
+        confirmLabel: 'Remove',
+      }))
+    )
+      return;
     this.api.deleteAncillary(jc.id, id as number).subscribe({
-      next: (updatedJc: JCDetail) => { this.card.set(updatedJc); this.ui.toast('Removed'); },
-      error: () => this.ui.error('Could not remove the item')
+      next: (updatedJc: JCDetail) => {
+        this.card.set(updatedJc);
+        this.ui.toast('Removed');
+      },
+      error: () => this.ui.error('Could not remove the item'),
     });
   }
 
@@ -629,19 +727,21 @@ export class JobCardDetailComponent implements OnInit {
     if (!jc) return;
     this.savingPayment.set(true);
     this.paymentError.set('');
-    this.api.updateJobCardPayment(jc.id, this.paymentForm.paymentType, this.paymentForm.paymentStatus).subscribe({
-      next: (updatedJc: JCDetail) => {
-        this.card.set(updatedJc);
-        this.savingPayment.set(false);
-        // The "payment not PAID yet" message from a prior blocked status update (see
-        // updateStatus) is now stale — payment was just recorded, so clear it rather
-        // than leaving it on screen looking like the block is still in effect.
-        this.updateError.set('');
-      },
-      error: (err) => {
-        this.paymentError.set(apiErrorMessage(err, 'Failed to save payment.'));
-        this.savingPayment.set(false);
-      }
-    });
+    this.api
+      .updateJobCardPayment(jc.id, this.paymentForm.paymentType, this.paymentForm.paymentStatus)
+      .subscribe({
+        next: (updatedJc: JCDetail) => {
+          this.card.set(updatedJc);
+          this.savingPayment.set(false);
+          // The "payment not PAID yet" message from a prior blocked status update (see
+          // updateStatus) is now stale — payment was just recorded, so clear it rather
+          // than leaving it on screen looking like the block is still in effect.
+          this.updateError.set('');
+        },
+        error: (err) => {
+          this.paymentError.set(apiErrorMessage(err, 'Failed to save payment.'));
+          this.savingPayment.set(false);
+        },
+      });
   }
 }

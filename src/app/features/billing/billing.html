@@ -6,6 +6,12 @@
       <h1 class="bil-title">Billing &amp; Invoices</h1>
       <p class="bil-subtitle">View all generated invoices</p>
     </div>
+    <button type="button" class="bil-pdf-btn" (click)="openProformaPicker()" title="Estimate for a job card, before the final tax invoice">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="15" height="15">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+      </svg>
+      New Proforma Invoice
+    </button>
   </div>
 
   @if (!loading() && !error()) {
@@ -171,6 +177,14 @@
             </svg>
             Download PDF
           </button>
+          @if (inv.jobCardId) {
+            <button class="bil-pdf-btn" [disabled]="proformaBusy()" (click)="openProforma(inv.jobCardId, inv.originalJobCardNumber)" title="Proforma invoice for this job card">
+              <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="15" height="15">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+              </svg>
+              {{ proformaBusy() ? 'Generating…' : 'Proforma' }}
+            </button>
+          }
           <button class="bil-close-btn" (click)="closeDetail()">
             <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="20" height="20">
               <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
@@ -282,6 +296,57 @@
           </div>
         </div>
 
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Proforma picker -->
+@if (pickerOpen()) {
+  <div class="bil-overlay" (click)="closeProformaPicker()">
+    <div class="bil-panel" (click)="$event.stopPropagation()">
+      <div class="bil-panel-hdr">
+        <div>
+          <div class="bil-panel-inv">New Proforma Invoice</div>
+          <div class="bil-panel-meta">Pick a job card. The proforma is built from its current labour, parts and charges.</div>
+        </div>
+        <div class="bil-panel-actions">
+          <button class="bil-close-btn" (click)="closeProformaPicker()">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="20" height="20">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="bil-panel-body">
+        <input class="bil-pf-search" type="text" placeholder="Search job card #, vehicle, customer…"
+               [ngModel]="pickerSearch()" (ngModelChange)="pickerSearch.set($event)" />
+        @if (proformaError()) {
+          <div class="bil-upload-error">{{ proformaError() }}</div>
+        }
+        @if (pickerLoading()) {
+          <div class="bil-loading">Loading job cards…</div>
+        } @else if (pickerError()) {
+          <div class="bil-error">{{ pickerError() }}</div>
+        } @else {
+          <div class="bil-pf-list">
+            @for (c of pickerFiltered(); track c.id) {
+              <button type="button" class="bil-pf-item" [disabled]="proformaBusy()" (click)="openProforma(c.id, c.jobCardNumber)">
+                <span class="bil-pf-main">
+                  <span class="bil-td-mono">{{ c.jobCardNumber }}</span>
+                  <span class="bil-td-bold">{{ c.vehicleRegNumber }}</span>
+                </span>
+                <span class="bil-pf-sub">
+                  {{ c.customerName }} &bull; {{ labelOf(c.serviceType) }} &bull; {{ labelOf(c.status) }}
+                  @if (c.dateIn) { &bull; {{ fmtDate(c.dateIn) }} }
+                </span>
+                <span class="bil-pf-amt">{{ proformaBusy() ? 'Generating…' : fmt(c.grandTotal) }}</span>
+              </button>
+            } @empty {
+              <div class="bil-empty">No matching job cards.</div>
+            }
+          </div>
+        }
       </div>
     </div>
   </div>

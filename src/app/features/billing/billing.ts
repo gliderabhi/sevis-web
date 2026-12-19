@@ -1,8 +1,9 @@
 import { Component, inject, signal, computed, OnInit, ElementRef, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/services/api';
-import { InvoiceDetail } from '../../core/models/models';
+import { InvoiceDetail, JobCardSummary } from '../../core/models/models';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { downloadPdf } from '../../core/utils/pdf-download';
 
 @Component({
   selector: 'app-billing',
@@ -32,18 +33,19 @@ export class BillingComponent implements OnInit {
 
   unpaidOnly = signal(false);
 
-  unpaidInvoices = computed(() => this.invoices().filter(i => !i.paymentMethod));
+  unpaidInvoices = computed(() => this.invoices().filter((i) => !i.paymentMethod));
   outstanding = computed(() => this.unpaidInvoices().reduce((s, i) => s + (i.grandTotal ?? 0), 0));
 
   filteredInvoices = computed(() => {
     const q = this.search().toLowerCase().trim();
     const base = this.unpaidOnly() ? this.unpaidInvoices() : this.invoices();
     if (!q) return base;
-    return base.filter(inv =>
-      inv.invoiceNumber?.toLowerCase().includes(q) ||
-      inv.originalJobCardNumber?.toLowerCase().includes(q) ||
-      inv.vehicleRegNo?.toLowerCase().includes(q) ||
-      inv.serviceType?.toLowerCase().includes(q)
+    return base.filter(
+      (inv) =>
+        inv.invoiceNumber?.toLowerCase().includes(q) ||
+        inv.originalJobCardNumber?.toLowerCase().includes(q) ||
+        inv.vehicleRegNo?.toLowerCase().includes(q) ||
+        inv.serviceType?.toLowerCase().includes(q),
     );
   });
 
@@ -51,7 +53,9 @@ export class BillingComponent implements OnInit {
     this.loadInvoices();
   }
 
-  applyDateFilter(): void { this.loadInvoices(); }
+  applyDateFilter(): void {
+    this.loadInvoices();
+  }
 
   clearDateFilter(): void {
     this.dateFrom.set('');
@@ -67,7 +71,10 @@ export class BillingComponent implements OnInit {
         this.loading.set(false);
       },
       error: (err) => {
-        const msg = apiErrorMessage(err, err?.message ?? `Server error (${err?.status ?? 'unknown'})`);
+        const msg = apiErrorMessage(
+          err,
+          err?.message ?? `Server error (${err?.status ?? 'unknown'})`,
+        );
         this.error.set(`Failed to load invoices. ${msg}`);
         this.loading.set(false);
       },
@@ -85,6 +92,65 @@ export class BillingComponent implements OnInit {
       next: () => this.downloadingPdf.set(false),
       error: () => this.downloadingPdf.set(false),
     });
+  }
+
+  proformaBusy = signal(false);
+  proformaError = signal('');
+  pickerOpen = signal(false);
+  pickerLoading = signal(false);
+  pickerError = signal('');
+  pickerCards = signal<JobCardSummary[]>([]);
+  pickerSearch = signal('');
+
+  pickerFiltered = computed(() => {
+    const q = this.pickerSearch().toLowerCase().trim();
+    const list = this.pickerCards();
+    const hit = !q
+      ? list
+      : list.filter(
+          (c) =>
+            c.jobCardNumber?.toLowerCase().includes(q) ||
+            c.vehicleRegNumber?.toLowerCase().includes(q) ||
+            c.customerName?.toLowerCase().includes(q),
+        );
+    return hit.slice(0, 50);
+  });
+
+  openProformaPicker(): void {
+    this.pickerOpen.set(true);
+    this.pickerSearch.set('');
+    this.pickerError.set('');
+    this.proformaError.set('');
+    this.pickerLoading.set(true);
+    this.api.getJobCards().subscribe({
+      next: (list) => {
+        this.pickerCards.set([...list].sort((a, b) => b.id - a.id));
+        this.pickerLoading.set(false);
+      },
+      error: (err) => {
+        this.pickerError.set(apiErrorMessage(err, 'Failed to load job cards.'));
+        this.pickerLoading.set(false);
+      },
+    });
+  }
+
+  closeProformaPicker(): void {
+    this.pickerOpen.set(false);
+  }
+
+  openProforma(jobCardId: number | undefined, jobCardNumber?: string): void {
+    if (!jobCardId || this.proformaBusy()) return;
+    this.proformaError.set('');
+    this.proformaBusy.set(true);
+    downloadPdf(
+      this.api.getProformaPdfBlob(jobCardId),
+      'Proforma-' + (jobCardNumber || jobCardId) + '.pdf',
+      (err) => {
+        if (err)
+          this.proformaError.set(apiErrorMessage(err, 'Failed to generate proforma invoice.'));
+        this.proformaBusy.set(false);
+      },
+    );
   }
 
   openInvoice(inv: InvoiceDetail): void {
@@ -147,14 +213,16 @@ export class BillingComponent implements OnInit {
       this.api.uploadInvoicePdf(reader.result as ArrayBuffer).subscribe({
         next: (inv) => {
           this.uploadSuccess.set(
-            `Invoice ${inv.invoiceNumber} imported — Job Card ${inv.originalJobCardNumber ?? ''} created/updated.`
+            `Invoice ${inv.invoiceNumber} imported — Job Card ${inv.originalJobCardNumber ?? ''} created/updated.`,
           );
           this.uploading.set(false);
           // Refresh list and open the new invoice
-          this.api.getInvoices(this.dateFrom() || undefined, this.dateTo() || undefined).subscribe(list => {
-            this.invoices.set(list);
-            this.openInvoice(inv);
-          });
+          this.api
+            .getInvoices(this.dateFrom() || undefined, this.dateTo() || undefined)
+            .subscribe((list) => {
+              this.invoices.set(list);
+              this.openInvoice(inv);
+            });
         },
         error: (err) => {
           this.uploadError.set(apiErrorMessage(err, 'Failed to process PDF.'));
@@ -174,7 +242,11 @@ export class BillingComponent implements OnInit {
 
   fmtDate(d: string | undefined): string {
     if (!d) return '—';
-    return new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    return new Date(d).toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
   }
 
   labelOf(s: string | undefined): string {
